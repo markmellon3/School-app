@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Kampala Excellence Secondary School</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background:#f5f7fa; color:#333; line-height:1.6; }
+        header { 
+            background: linear-gradient(135deg, #004080, #002b5c); 
+            color:white; 
+            padding:1rem 1.5rem; 
+            display:flex; 
+            justify-content:space-between; 
+            align-items:center; 
+            box-shadow:0 3px 10px rgba(0,0,0,0.2);
+        }
+        header h1 { font-size:1.5rem; }
+        .logout-btn { 
+            background:#c0392b; 
+            color:white; 
+            border:none; 
+            padding:0.6rem 1.2rem; 
+            border-radius:6px; 
+            cursor:pointer; 
+        }
+        .logout-btn:hover { background:#a93226; }
+
+        .container { max-width:1200px; margin:2rem auto; padding:0 1rem; }
+        .card { 
+            background:white; 
+            border-radius:12px; 
+            box-shadow:0 4px 16px rgba(0,0,0,0.08); 
+            margin-bottom:2rem; 
+            overflow:hidden; 
+        }
+        .card-header { 
+            background:#0056d2; 
+            color:white; 
+            padding:1rem 1.5rem; 
+            font-weight:600; 
+            display:flex; 
+            justify-content:space-between; 
+            align-items:center; 
+        }
+        .section-title { font-size:1.3rem; }
+        .table-responsive { overflow-x:auto; }
+        table { width:100%; border-collapse:collapse; }
+        th, td { padding:0.9rem 1.2rem; text-align:left; border-bottom:1px solid #eee; }
+        th { background:#f8f9fa; font-weight:600; color:#444; }
+        tr:hover { background:#f9fcff; }
+
+        .status-pending  { color:#e67e22; font-weight:600; }
+        .status-answered { color:#10b981; font-weight:600; }
+
+        .no-data { text-align:center; padding:3rem; color:#777; font-style:italic; }
+        .auth-screen { 
+            max-width:420px; 
+            margin:8rem auto; 
+            padding:2.5rem; 
+            background:white; 
+            border-radius:12px; 
+            box-shadow:0 10px 30px rgba(0,0,0,0.12); 
+        }
+        .auth-screen h2 { text-align:center; color:#0056d2; margin-bottom:1.8rem; }
+        .form-group { margin-bottom:1.4rem; }
+        .form-group label { display:block; margin-bottom:0.5rem; font-weight:600; }
+        .form-group input { width:100%; padding:0.9rem; border:1px solid #ccc; border-radius:6px; font-size:1rem; }
+        .login-btn { width:100%; padding:1rem; background:#0056d2; color:white; border:none; border-radius:6px; font-size:1.05rem; cursor:pointer; }
+        .login-btn:hover { background:#0044aa; }
+
+        .admin-reply {
+            margin-top:1.2rem;
+            padding:1rem;
+            background:#ecfdf5;
+            border-left:4px solid #10b981;
+            border-radius:6px;
+        }
+
+        .reply-form {
+            margin-top:1.5rem;
+            display:flex;
+            flex-direction:column;
+            gap:1rem;
+        }
+        .reply-text {
+            width:100%;
+            padding:10px;
+            border:1px solid #d1d5db;
+            border-radius:6px;
+            resize:vertical;
+            min-height:90px;
+        }
+        .reply-btn {
+            background:#10b981;
+            color:white;
+            border:none;
+            padding:10px 18px;
+            border-radius:6px;
+            cursor:pointer;
+            font-weight:600;
+            align-self:flex-start;
+        }
+        .reply-btn:hover { background:#059669; }
+        .reply-btn:disabled { background:#6ee7b7; cursor:not-allowed; }
+
+        .toast {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 9999;
+            background: #10b981;
+            color: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+            font-weight: 500;
+            font-size: 1.05rem;
+            border-left: 5px solid #059669;
+        }
+        /* ─────────────── Bottom Navigation ─────────────── */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 68px;
+    background: white;
+    border-top: 1px solid #e0e0e0;
+    box-shadow: 0 -3px 12px rgba(0,0,0,0.08);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 1000;
+    padding: 0 6px;
+}
+
+.nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #666;
+    font-size: 0.74rem;
+    font-weight: 500;
+    padding: 6px 4px;
+    transition: all 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.nav-item i {
+    font-size: 1.48rem;
+    margin-bottom: 3px;
+}
+
+.nav-item span {
+    font-size: 0.68rem;
+    letter-spacing: 0.3px;
+}
+
+.nav-item.active {
+    color: #0056d2;
+    font-weight: 600;
+}
+
+.nav-item.active i {
+    transform: scale(1.12);
+}
+
+.nav-item:active {
+    transform: scale(0.94);
+}
+
+/* Very small screens adjustment */
+@media (max-width: 360px) {
+    .bottom-nav {
+        height: 62px;
+    }
+    .nav-item {
+        font-size: 0.68rem;
+        padding: 4px 2px;
+    }
+    .nav-item i {
+        font-size: 1.38rem;
+    }
+    .nav-item span {
+        font-size: 0.62rem;
+    }
+}
+    </style>
+</head>
+<body>
+
+<header>
+    <h1><i class="fas fa-user-shield"></i> Admin Panel</h1>
+    <button class="logout-btn" id="logout-btn" style="display:none;">Sign Out</button>
+</header>
+
+<div class="container" id="admin-content" style="display:none;">
+
+    <!-- Students List -->
+    <div class="card">
+        <div class="card-header">
+            <span class="section-title">Registered Students</span>
+            <span id="student-count">0</span>
+        </div>
+        <div class="table-responsive">
+            <table id="students-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Class</th>
+                        <th>Age</th>
+                        <th>Phone</th>
+                        <th>Email</th>
+                        <th>Residence</th>
+                        <th>Joined</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Requests / Messages -->
+    <div class="card">
+        <div class="card-header">
+            <span class="section-title">Student Requests & Messages</span>
+        </div>
+        <div id="requests-list"></div>
+    </div>
+
+</div>
+<!-- admin-dashboard.html  (or wherever your admin panel lives after login) -->
+
+<!-- ... your other dashboard content ... -->
+
+<div style="margin: 30px 0; padding: 20px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px;">
+    <h3 style="margin-top: 0; color: #333;">Live Website Preview</h3>
+    <p style="color: #666; margin-bottom: 16px;">
+        Real-time view of the public website (same domain only)
+    </p>
+
+    <iframe id="sitePreview"
+            src="about:blank"
+            style="width: 100%; height: 75vh; min-height: 520px; border: 1px solid #ccc; border-radius: 6px; background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+    </iframe>
+</div>
+
+<script>
+// This runs only on the dashboard page — so it's safe
+function loadSitePreview() {
+    const frame = document.getElementById('sitePreview');
+    if (!frame) return;
+
+    let url = 'index.html';   // ← change this !!!
+
+    // Optional: add flag so your public site can hide admin bar / elements
+    // url += '?preview=true&nocache=' + Date.now();
+
+    frame.src = url;
+}
+
+// Run immediately (this page is already protected by login)
+window.addEventListener('load', loadSitePreview);
+// or just call it directly:
+// loadSitePreview();
+</script>
+<!-- Login Screen -->
+<div class="auth-screen" id="login-screen">
+    <h2>Admin Sign In</h2>
+    <form id="admin-login-form">
+        <div class="form-group">
+            <label for="admin-email">Email</label>
+            <input type="email" id="admin-email" placeholder="admin@school.com" required>
+        </div>
+        <div class="form-group">
+            <label for="admin-password">Password</label>
+            <input type="password" id="admin-password" required>
+        </div>
+        <button type="submit" class="login-btn">Login</button>
+    </form>
+</div>
+
+<script>
+// ────────────────────────────────────────────────
+//  CONFIG
+// ────────────────────────────────────────────────
+const firebaseConfig = {
+    apiKey: "AIzaSyDZX4_ERFcaFz45XIDLjiE-YWX3HMz1ed4",
+    authDomain: "school-app-1197a.firebaseapp.com",
+    projectId: "school-app-1197a",
+    storageBucket: "school-app-1197a.firebasestorage.app",
+    messagingSenderId: "979399244156",
+    appId: "1:979399244156:web:67de0b02712e36bf0a0cf9",
+    measurementId: "G-JMMHX323NT",
+    databaseURL: "https://school-app-1197a-default-rtdb.firebaseio.com/"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+const storage = firebase.storage();
+
+// Very basic admin check – improve later with role-based rules
+const ALLOWED_ADMIN_EMAILS = [
+    "admin@kampalaexcellence.sc.ug",
+    "principal@kampalaexcellence.sc.ug",
+    // add your real admin emails here
+];
+
+let currentAdmin = null;
+
+// ────────────────────────────────────────────────
+//  Toast notification
+// ────────────────────────────────────────────────
+function showSuccessToast(msg = "Reply sent successfully!") {
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = msg;
+    document.body.appendChild(toast);
+
+    setTimeout(() => {
+        toast.style.transition = 'opacity 0.6s';
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 700);
+    }, 3200);
+}
+
+// ────────────────────────────────────────────────
+//  Login
+// ────────────────────────────────────────────────
+document.getElementById('admin-login-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = document.getElementById('admin-email').value.trim();
+    const password = document.getElementById('admin-password').value;
+
+    try {
+        const cred = await auth.signInWithEmailAndPassword(email, password);
+        if (!ALLOWED_ADMIN_EMAILS.includes(cred.user.email)) {
+            await auth.signOut();
+            alert("Access denied. You are not authorized as admin.");
+            return;
+        }
+
+        currentAdmin = cred.user;
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('admin-content').style.display = 'block';
+        document.getElementById('logout-btn').style.display = 'inline-block';
+
+        loadStudents();
+        loadAllRequests();
+    } catch (err) {
+        alert("Login failed: " + err.message);
+    }
+});
+
+// ────────────────────────────────────────────────
+//  Logout
+// ────────────────────────────────────────────────
+document.getElementById('logout-btn').addEventListener('click', () => {
+    auth.signOut().then(() => location.reload());
+});
+
+// ────────────────────────────────────────────────
+//  Load students
+// ────────────────────────────────────────────────
+async function loadStudents() {
+    const snap = await db.ref('people').once('value');
+    const tbody = document.querySelector('#students-table tbody');
+    tbody.innerHTML = '';
+
+    let count = 0;
+    snap.forEach(child => {
+        const data = child.val();
+        count++;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${data.fullName || '—'}</td>
+            <td>${data.class || '—'}</td>
+            <td>${data.age || '—'}</td>
+            <td>${data.phone || '—'}</td>
+            <td>${data.email || '—'}</td>
+            <td>${data.residence || '—'}</td>
+            <td>${data.createdAt ? new Date(data.createdAt).toLocaleDateString() : '—'}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    document.getElementById('student-count').textContent = count + " students";
+}
+
+// ────────────────────────────────────────────────
+//  Load all requests
+// ────────────────────────────────────────────────
+async function loadAllRequests() {
+    const container = document.getElementById('requests-list');
+    container.innerHTML = '<div class="no-data">Loading student requests...</div>';
+
+    try {
+        const peopleSnap = await db.ref('people').once('value');
+        if (!peopleSnap.exists()) {
+            container.innerHTML = '<div class="no-data">No students found.</div>';
+            return;
+        }
+
+        let html = '';
+
+        for (const [uid, profile] of Object.entries(peopleSnap.val() || {})) {
+            const requestsSnap = await db.ref(`messages/${uid}/requests`).once('value');
+            if (!requestsSnap.exists()) continue;
+
+            const requests = requestsSnap.val() || {};
+
+            for (const [key, msg] of Object.entries(requests)) {
+                if (msg.type !== 'request') continue;
+
+                const date = msg.timestamp
+                    ? new Date(msg.timestamp).toLocaleString('en-GB', {
+                        day: '2-digit', month: 'short', year: 'numeric',
+                        hour: '2-digit', minute: '2-digit'
+                      })
+                    : '—';
+
+                const isAnswered = msg.status === 'answered';
+                const statusClass = isAnswered ? 'status-answered' : 'status-pending';
+                const statusText  = isAnswered ? 'Answered' : 'Pending';
+
+                let replyBlock = '';
+                if (isAnswered) {
+                    let content = msg.reply ? msg.reply.replace(/\n/g, '<br>') : '(No text reply)';
+                    if (msg.replyPdfUrl) {
+                        content += `
+                            <div style="margin-top:12px;">
+                                <a href="${msg.replyPdfUrl}" target="_blank" style="color:#2563eb; text-decoration:underline; font-weight:500; display:inline-flex; align-items:center; gap:6px;">
+                                    <i class="fas fa-file-pdf"></i> ${msg.replyFileName || 'View attached PDF'}
+                                </a>
+                            </div>`;
+                    }
+                    replyBlock = `
+                        <div class="admin-reply">
+                            <strong>Admin Reply:</strong><br>${content}
+                            <small style="color:#64748b; display:block; margin-top:8px;">
+                                Sent by ${msg.repliedBy || 'admin'} • ${msg.repliedAt ? new Date(msg.repliedAt).toLocaleString() : '—'}
+                            </small>
+                        </div>`;
+                }
+
+                html += `
+                    <div class="card" style="margin:1.2rem 0;">
+                        <div class="card-header" style="background:#f8fafc; color:#1e293b;">
+                            <strong>${profile.fullName || 'Student'} (${profile.class || '?'})</strong>
+                            <span style="font-size:0.9rem;">${date}</span>
+                        </div>
+                        <div style="padding:1.3rem;">
+                            <p><strong>Subject:</strong> ${msg.subject || '—'}</p>
+                            <p><strong>Topic:</strong> ${msg.topic || '—'}</p>
+                            <p><strong>Message:</strong><br>${msg.message || '(no message)'}</p>
+                            <p><strong>Status:</strong> <span class="${statusClass}">${statusText}</span></p>
+
+                            ${replyBlock}
+
+                            ${!isAnswered ? `
+                            <form class="reply-form" data-uid="${uid}" data-key="${key}">
+                                <textarea class="reply-text" rows="3" placeholder="Write your reply here... (optional if attaching file)"></textarea>
+
+                                <div>
+                                    <label style="display:block; margin:8px 0 4px; font-weight:500;">Attach PDF (optional, max ~10MB):</label>
+                                    <input type="file" accept="application/pdf">
+                                </div>
+
+                                <button type="submit" class="reply-btn">Send Reply & Mark Answered</button>
+                            </form>` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        container.innerHTML = html || '<div class="no-data">No requests found yet.</div>';
+
+        attachReplyListeners();
+
+    } catch (err) {
+        container.innerHTML = `<div class="no-data" style="color:#dc2626;">Error: ${err.message}</div>`;
+        console.error(err);
+    }
+}
+
+// ────────────────────────────────────────────────
+//  Reply handler with PDF upload
+// ────────────────────────────────────────────────
+function attachReplyListeners() {
+    document.querySelectorAll('.reply-form').forEach(form => {
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+
+            const uid = form.dataset.uid;
+            const key = form.dataset.key;
+            const textarea = form.querySelector('textarea');
+            const fileInput = form.querySelector('input[type="file"]');
+            const btn = form.querySelector('button');
+
+            const text = textarea.value.trim();
+            const file = fileInput.files[0];
+
+            if (!text && !file) {
+                alert("Please write a reply or attach a PDF.");
+                return;
+            }
+
+            let pdfUrl = null;
+            let fileName = null;
+
+            try {
+                btn.disabled = true;
+                btn.textContent = "Sending...";
+
+                // Upload PDF if present
+                if (file) {
+                    if (file.type !== "application/pdf") {
+                        throw new Error("Only PDF files are allowed.");
+                    }
+                    if (file.size > 10 * 1024 * 1024) {
+                        throw new Error("File too large (max 10MB).");
+                    }
+
+                    const ref = storage.ref(`admin-replies/${uid}/${Date.now()}_${file.name}`);
+                    await ref.put(file);
+                    pdfUrl = await ref.getDownloadURL();
+                    fileName = file.name;
+                }
+
+                // Save to database
+                const update = {
+                    status: 'answered',
+                    reply: text || "(PDF attachment only)",
+                    repliedAt: firebase.database.ServerValue.TIMESTAMP,
+                    repliedBy: currentAdmin?.email || 'admin'
+                };
+
+                if (pdfUrl) {
+                    update.replyPdfUrl = pdfUrl;
+                    update.replyFileName = fileName;
+                }
+
+                await db.ref(`messages/${uid}/requests/${key}`).update(update);
+
+                // Show success
+                showSuccessToast();
+
+                // Update UI live
+                const card = form.closest('.card');
+                const status = card.querySelector('[class*="status-pending"]');
+                if (status) {
+                    status.className = 'status-answered';
+                    status.textContent = 'Answered';
+                }
+
+                const replyDiv = document.createElement('div');
+                replyDiv.className = 'admin-reply';
+                replyDiv.innerHTML = `
+                    <strong>Admin Reply:</strong><br>
+                    ${text ? text.replace(/\n/g, '<br>') : '(No text — PDF only)'}
+                    ${pdfUrl ? `
+                        <div style="margin-top:12px;">
+                            <a href="${pdfUrl}" target="_blank" style="color:#2563eb; text-decoration:underline; font-weight:500;">
+                                <i class="fas fa-file-pdf"></i> ${fileName || 'Download PDF'}
+                            </a>
+                        </div>` : ''}
+                    <small style="color:#64748b; display:block; margin-top:8px;">
+                        Sent by ${currentAdmin?.email || 'admin'} • just now
+                    </small>
+                `;
+
+                card.querySelector('div[style*="padding:1.3rem"]').appendChild(replyDiv);
+                form.remove();
+
+            } catch (err) {
+                alert("Error: " + err.message);
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Send Reply & Mark Answered";
+            }
+        });
+    });
+}
+
+// ────────────────────────────────────────────────
+//  Auth state
+// ────────────────────────────────────────────────
+auth.onAuthStateChanged(user => {
+    if (user && ALLOWED_ADMIN_EMAILS.includes(user.email)) {
+        currentAdmin = user;
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('admin-content').style.display = 'block';
+        document.getElementById('logout-btn').style.display = 'inline-block';
+        loadStudents();
+        loadAllRequests();
+    } else {
+        document.getElementById('login-screen').style.display = 'block';
+        document.getElementById('admin-content').style.display = 'none';
+        document.getElementById('logout-btn').style.display = 'none';
+    }
+});
+</script>
+<!-- =================== Bottom Navigation - 5 Buttons =================== -->
+<footer id="bottom-nav" class="bottom-nav">
+    <div class="nav-item" data-page="events" onclick="navigateTo('events')">
+        <i class="fas fa-calendar-alt"></i>
+        <span>Events</span>
+    </div>
+    
+    <div class="nav-item" data-page="pastpapers" onclick="navigateTo('pastpapers')">
+        <i class="fas fa-file-alt"></i>
+        <span>Past Papers</span>
+    </div>
+    
+    <div class="nav-item active" data-page="teachersnotes" onclick="navigateTo('teachersnotes')">
+        <i class="fas fa-book"></i>
+        <span>Teachers Notes</span>
+    </div>
+    
+    <div class="nav-item" data-page="schoolnotes" onclick="navigateTo('schoolnotes')">
+        <i class="fas fa-folder-open"></i>
+        <span>School Notes</span>
+    </div>
+    
+</footer>
+
+<style>
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 68px;
+    background: white;
+    border-top: 1px solid #e0e0e0;
+    box-shadow: 0 -3px 12px rgba(0,0,0,0.09);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 1000;
+    padding: 0 8px;
+}
+
+.nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #555;
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 6px 4px;
+    transition: all 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+}
+
+.nav-item i {
+    font-size: 1.55rem;
+    margin-bottom: 3px;
+}
+
+.nav-item span {
+    font-size: 0.70rem;
+    white-space: nowrap;
+}
+
+.nav-item.active {
+    color: #0066cc;
+    font-weight: 600;
+}
+
+.nav-item.active i {
+    transform: scale(1.15);
+}
+
+.nav-item:active {
+    transform: scale(0.92);
+}
+
+/* Small screen adjustments */
+@media (max-width: 360px) {
+    .bottom-nav {
+        height: 64px;
+    }
+    .nav-item i {
+        font-size: 1.45rem;
+    }
+    .nav-item span {
+        font-size: 0.66rem;
+    }
+}
+</style>
+
+<script>
+// Navigation handler
+function navigateTo(pageKey) {
+    // Remove active from all
+    document.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.remove('active');
+    });
+
+    // Add active to clicked one
+    const clicked = document.querySelector(`.nav-item[data-page="${pageKey}"]`);
+    if (clicked) {
+        clicked.classList.add('active');
+    }
+
+    // Mapping: short key → real filename
+    const pageMap = {
+        'events':        'admin-EV.html',
+        'pastpapers':    'admin-PP.html',
+        'teachersnotes': 'admin-TN.html',
+        'schoolnotes':   'admin-SCH.html',
+        'profile':       'profile.html'           // adjust if different
+    };
+
+    const targetUrl = pageMap[pageKey];
+
+    if (targetUrl) {
+        window.location.href = targetUrl;
+    } else {
+        console.warn(`No mapping found for page: ${pageKey}`);
+    }
+}
+
+// Auto-highlight correct button when page loads
+document.addEventListener('DOMContentLoaded', () => {
+    const currentFile = window.location.pathname.split('/').pop() || '';
+
+    // Reverse mapping: filename → short key
+    const reverseMap = {
+        'admin-EV.html':   'events',
+        'admin-PP.html':   'pastpapers',
+        'admin-TN.html':   'teachersnotes',
+        'admin-SCH.html':  'schoolnotes',
+        'profile.html':    'profile'
+    };
+
+    const activeKey = reverseMap[currentFile];
+
+    if (activeKey) {
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        const btn = document.querySelector(`.nav-item[data-page="${activeKey}"]`);
+        if (btn) {
+            btn.classList.add('active');
+        }
+    }
+});
+</script>
+</footer>
+</body>
+</html>

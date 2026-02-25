@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Admin - Teachers Notes - Kampala Excellence Secondary School</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        html {
+            -webkit-text-size-adjust: 100%;
+            touch-action: manipulation;
+        }
+        body {
+            background: #f0f4f8;
+            color: #333;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        header {
+            background: linear-gradient(135deg, #0056d2, #003d99);
+            padding: 10px 14px;
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 1000;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+        }
+        #search-bar {
+            width: 100%;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.96);
+            font-size: 15px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+            transition: all 0.25s;
+        }
+        #search-bar:focus {
+            box-shadow: 0 0 0 3px rgba(0,86,210,0.25);
+            outline: none;
+        }
+        #hero {
+            height: 240px;
+            margin-top: 56px;
+            background: linear-gradient(rgba(0,0,0,0.58), rgba(0,0,0,0.68)),
+                        url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=2070&auto=format&fit=crop') center/cover no-repeat;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-align: center;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.65);
+        }
+        .logo {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 4px solid white;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.38);
+        }
+        .logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        #hero h1 {
+            font-size: 1.75rem;
+            margin-top: 12px;
+            font-weight: 700;
+            line-height: 1.15;
+        }
+        .page {
+            position: absolute;
+            inset: 0;
+            padding: 70px 12px 90px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            transition: transform 0.45s cubic-bezier(0.25,0.8,0.25,1), opacity 0.4s;
+            opacity: 0;
+            transform: translateX(100%);
+            background: #f0f4f8;
+        }
+        .page.active {
+            opacity: 1;
+            transform: translateX(0);
+            position: relative;
+            z-index: 10;
+        }
+        .admin-section {
+            background: white;
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .admin-section h2 {
+            color: #0056d2;
+            margin-bottom: 16px;
+            font-size: 1.4rem;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #333;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.25s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: #0056d2;
+            outline: none;
+        }
+        .btn {
+            background: #0056d2;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.25s;
+            margin-right: 8px;
+        }
+        .btn:hover {
+            background: #003d99;
+            transform: translateY(-1px);
+        }
+        .btn.danger {
+            background: #ff4757;
+        }
+        .btn.danger:hover {
+            background: #ff3742;
+        }
+        .btn.success {
+            background: #28a745;
+        }
+        .btn.success:hover {
+            background: #218838;
+        }
+        .recent-item {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+        .recent-item h4 {
+            color: #0056d2;
+            margin-bottom: 6px;
+        }
+        .recent-item p {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+        .recent-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .recent-actions button {
+            padding: 6px 12px;
+            font-size: 0.85rem;
+        }
+        #recent-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            box-shadow: 0 -3px 12px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            z-index: 1000;
+        }
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #555;
+            font-size: 0.78rem;
+            padding: 6px 10px;
+            min-width: 64px;
+            border-radius: 10px;
+            transition: all 0.22s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .nav-btn i {
+            font-size: 1.45rem;
+            margin-bottom: 3px;
+        }
+        .nav-btn.active {
+            color: #0056d2;
+            background: rgba(0,86,210,0.08);
+        }
+
+        /* ────────────────────────────────────────────── */
+        /*               MODAL STYLES                     */
+        /* ────────────────────────────────────────────── */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 16px;
+        }
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 480px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .modal-header {
+            padding: 16px 20px;
+            background: #0056d2;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h3 {
+            margin: 0;
+            font-size: 1.25rem;
+        }
+        .modal-close {
+            font-size: 1.8rem;
+            cursor: pointer;
+        }
+        .modal-body {
+            padding: 20px;
+        }
+        .modal-footer {
+            padding: 16px 20px;
+            border-top: 1px solid #eee;
+            text-align: right;
+        }
+
+        @media (max-width: 560px) {
+            .admin-section { padding: 16px; }
+            .btn { width: 100%; margin-bottom: 8px; margin-right: 0; }
+            .recent-actions { flex-direction: column; }
+            #recent-list { max-height: 300px; }
+            .modal-content { max-width: 95%; }
+        }
+    </style>
+</head>
+<body>
+
+
+
+<div id="hero">
+    <div class="logo">
+        <img src="https://thumbs.dreamstime.com/b/open-book-icon-school-logo-badge-template-vector-design-sun-icons-386082962.jpg" alt="School Logo">
+    </div>
+    <h1>Admin - Teachers Notes</h1>
+</div>
+
+<!-- Admin Dashboard (Main Page) -->
+<div id="admin-dashboard" class="page active">
+    <!-- Add Teacher Form -->
+    <div class="admin-section">
+        <h2><i class="fas fa-user-plus"></i> Add New Teacher</h2>
+        <div class="form-group">
+            <label for="teacher-name">Teacher Name <span style="color:#d32f2f;">*</span></label>
+            <input type="text" id="teacher-name" placeholder="e.g. Mr. John Okello">
+        </div>
+        <div class="form-group">
+            <label for="teacher-subject">Subject</label>
+            <input type="text" id="teacher-subject" placeholder="e.g. Mathematics">
+        </div>
+        <div class="form-group">
+            <label for="teacher-icon">Icon (Font Awesome class) <small>(optional)</small></label>
+            <input type="text" id="teacher-icon" placeholder="e.g. fas fa-square-root-variable">
+        </div>
+        <button class="btn success" onclick="addTeacher()">Add Teacher</button>
+    </div>
+
+    <!-- Add PDF Form -->
+    <div class="admin-section">
+        <h2><i class="fas fa-file-pdf"></i> Add New PDF Note</h2>
+        <div class="form-group">
+            <label for="pdf-teacher">Select Teacher <span style="color:#d32f2f;">*</span></label>
+            <select id="pdf-teacher">
+                <option value="">Choose a teacher...</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="pdf-name">PDF Name <span style="color:#d32f2f;">*</span></label>
+            <input type="text" id="pdf-name" placeholder="e.g. Algebra Notes S.1 Term 1">
+        </div>
+        <div class="form-group">
+            <label for="pdf-url">PDF URL <span style="color:#d32f2f;">*</span></label>
+            <input type="url" id="pdf-url" placeholder="https://example.com/notes.pdf">
+        </div>
+        <div class="form-group">
+            <label for="pdf-class">Class</label>
+            <input type="text" id="pdf-class" placeholder="e.g. Senior 1">
+        </div>
+        <div class="form-group">
+            <label for="pdf-subject">Subject</label>
+            <input type="text" id="pdf-subject" placeholder="e.g. Mathematics">
+        </div>
+        <div class="form-group">
+            <label for="pdf-topic">Topic</label>
+            <input type="text" id="pdf-topic" placeholder="e.g. Linear Equations">
+        </div>
+        <div class="form-group">
+            <label for="pdf-comment">Comment</label>
+            <textarea id="pdf-comment" rows="3" placeholder="e.g. Very important for exams"></textarea>
+        </div>
+        <button class="btn success" onclick="addPDF()">Add PDF</button>
+    </div>
+
+    <!-- Recently Added -->
+    <div class="admin-section">
+        <h2><i class="fas fa-clock"></i> Recently Added (Last 10)</h2>
+        <div id="recent-list"></div>
+    </div>
+</div>
+
+<!-- Edit Teacher Modal -->
+<div id="edit-teacher-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Edit Teacher</h3>
+            <span class="modal-close" onclick="closeModal('edit-teacher-modal')">×</span>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="edit-teacher-id">
+            <div class="form-group">
+                <label for="edit-teacher-name">Teacher Name</label>
+                <input type="text" id="edit-teacher-name">
+            </div>
+            <div class="form-group">
+                <label for="edit-teacher-subject">Subject</label>
+                <input type="text" id="edit-teacher-subject">
+            </div>
+            <div class="form-group">
+                <label for="edit-teacher-icon">Icon (optional)</label>
+                <input type="text" id="edit-teacher-icon">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn" onclick="saveTeacherEdit()">Save Changes</button>
+            <button class="btn danger" onclick="closeModal('edit-teacher-modal')">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Edit PDF Modal -->
+<div id="edit-pdf-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Edit PDF Note</h3>
+            <span class="modal-close" onclick="closeModal('edit-pdf-modal')">×</span>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="edit-pdf-teacher-id">
+            <input type="hidden" id="edit-pdf-id">
+            <div class="form-group">
+                <label for="edit-pdf-name">PDF Name</label>
+                <input type="text" id="edit-pdf-name">
+            </div>
+            <div class="form-group">
+                <label for="edit-pdf-url">PDF URL</label>
+                <input type="url" id="edit-pdf-url">
+            </div>
+            <div class="form-group">
+                <label for="edit-pdf-class">Class</label>
+                <input type="text" id="edit-pdf-class">
+            </div>
+            <div class="form-group">
+                <label for="edit-pdf-subject">Subject</label>
+                <input type="text" id="edit-pdf-subject">
+            </div>
+            <div class="form-group">
+                <label for="edit-pdf-topic">Topic</label>
+                <input type="text" id="edit-pdf-topic">
+            </div>
+            <div class="form-group">
+                <label for="edit-pdf-comment">Comment</label>
+                <textarea id="edit-pdf-comment" rows="3"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn" onclick="savePDFEdit()">Save Changes</button>
+            <button class="btn danger" onclick="closeModal('edit-pdf-modal')">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="delete-confirm-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Confirm Delete</h3>
+            <span class="modal-close" onclick="closeModal('delete-confirm-modal')">×</span>
+        </div>
+        <div class="modal-body">
+            <p id="delete-message"></p>
+            <input type="hidden" id="delete-type">
+            <input type="hidden" id="delete-teacher-id">
+            <input type="hidden" id="delete-pdf-id">
+        </div>
+        <div class="modal-footer">
+            <button class="btn danger" onclick="confirmDelete()">Yes, Delete</button>
+            <button class="btn" onclick="closeModal('delete-confirm-modal')">Cancel</button>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    // Your real Firebase config
+    const firebaseConfig = {
+        apiKey: "AIzaSyDZX4_ERFcaFz45XIDLjiE-YWX3HMz1ed4",
+        authDomain: "school-app-1197a.firebaseapp.com",
+        projectId: "school-app-1197a",
+        storageBucket: "school-app-1197a.firebasestorage.app",
+        messagingSenderId: "979399244156",
+        appId: "1:979399244156:web:67de0b02712e36bf0a0cf9",
+        measurementId: "G-JMMHX323NT"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let teachers = {}; // Cache teachers globally
+
+    // Load teachers for dropdown + cache
+    function loadTeachersDropdown() {
+        db.ref('teachers notes/teachers').once('value').then(snap => {
+            const select = document.getElementById('pdf-teacher');
+            select.innerHTML = '<option value="">Choose a teacher...</option>';
+            teachers = snap.val() || {};
+            Object.keys(teachers).forEach(key => {
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = teachers[key].name || 'Unnamed';
+                select.appendChild(opt);
+            });
+            // After teachers are loaded, refresh recent list
+            loadRecent();
+        }).catch(err => {
+            console.error('Error loading teachers:', err);
+            document.getElementById('recent-list').innerHTML = '<p style="color:#d32f2f; text-align:center;">Error loading teachers.</p>';
+        });
+    }
+
+    // Add new teacher (icon optional)
+    function addTeacher() {
+        const name = document.getElementById('teacher-name').value.trim();
+        const subject = document.getElementById('teacher-subject').value.trim();
+        const icon = document.getElementById('teacher-icon').value.trim();
+
+        if (!name) return alert('Teacher name is required');
+
+        const newKey = db.ref('teachers notes/teachers').push().key;
+        const teacherData = {
+            name,
+            subject: subject || 'General',
+            addedAt: firebase.database.ServerValue.TIMESTAMP
+        };
+        if (icon) teacherData.icon = icon;
+
+        db.ref(`teachers notes/teachers/${newKey}`).set(teacherData).then(() => {
+            alert('Teacher added successfully!');
+            document.getElementById('teacher-name').value = '';
+            document.getElementById('teacher-subject').value = '';
+            document.getElementById('teacher-icon').value = '';
+            loadTeachersDropdown(); // Reload dropdown + recent
+        }).catch(err => alert('Error adding teacher: ' + err.message));
+    }
+
+    // Add new PDF (saved to Realtime DB only)
+    function addPDF() {
+        const teacherKey = document.getElementById('pdf-teacher').value;
+        const name = document.getElementById('pdf-name').value.trim();
+        const url = document.getElementById('pdf-url').value.trim();
+        const cls = document.getElementById('pdf-class').value.trim();
+        const subject = document.getElementById('pdf-subject').value.trim();
+        const topic = document.getElementById('pdf-topic').value.trim();
+        const comment = document.getElementById('pdf-comment').value.trim();
+
+        if (!teacherKey) return alert('Please select a teacher');
+        if (!name) return alert('PDF name is required');
+        if (!url) return alert('PDF URL is required');
+
+        const newKey = db.ref(`teachers notes/teachers/${teacherKey}/pdfs`).push().key;
+        db.ref(`teachers notes/teachers/${teacherKey}/pdfs/${newKey}`).set({
+            name,
+            url,
+            uploadedAt: firebase.database.ServerValue.TIMESTAMP,
+            class: cls || 'N/A',
+            subject: subject || 'N/A',
+            topic: topic || 'N/A',
+            comment: comment || 'No comment'
+        }).then(() => {
+            alert('PDF note added successfully!');
+            document.getElementById('pdf-name').value = '';
+            document.getElementById('pdf-url').value = '';
+            document.getElementById('pdf-class').value = '';
+            document.getElementById('pdf-subject').value = '';
+            document.getElementById('pdf-topic').value = '';
+            document.getElementById('pdf-comment').value = '';
+            loadRecent(); // Refresh recent list
+        }).catch(err => alert('Error adding PDF: ' + err.message));
+    }
+
+    // ────────────────────────────────────────────────
+    //  IMPROVED RECENT LIST (shows instantly, no stuck loading)
+    // ────────────────────────────────────────────────
+    async function loadRecent() {
+        const list = document.getElementById('recent-list');
+        list.innerHTML = '<p style="text-align:center; padding:20px; color:#777;">Loading recent additions...</p>';
+
+        try {
+            const teachersSnap = await db.ref('teachers notes/teachers').once('value');
+            teachers = teachersSnap.val() || {};
+
+            let recent = [];
+
+            // Teachers added recently
+            const teachersWithTime = [];
+            teachersSnap.forEach(child => {
+                const t = child.val();
+                if (t.addedAt) {
+                    teachersWithTime.push({
+                        type: 'teacher',
+                        id: child.key,
+                        name: t.name,
+                        subject: t.subject || 'General',
+                        icon: t.icon,
+                        timestamp: t.addedAt
+                    });
+                }
+            });
+
+            // Sort teachers by timestamp
+            teachersWithTime.sort((a, b) => b.timestamp - a.timestamp);
+            recent.push(...teachersWithTime.slice(0, 5));
+
+            // PDFs from all teachers
+            const pdfPromises = [];
+            Object.keys(teachers).forEach(teacherId => {
+                pdfPromises.push(
+                    db.ref(`teachers notes/teachers/${teacherId}/pdfs`).orderByChild('uploadedAt').limitToLast(5).once('value')
+                        .then(pdfsSnap => {
+                            pdfsSnap.forEach(pChild => {
+                                const p = pChild.val();
+                                if (p.uploadedAt) {
+                                    recent.push({
+                                        type: 'pdf',
+                                        id: pChild.key,
+                                        teacherId,
+                                        name: p.name,
+                                        class: p.class || 'N/A',
+                                        subject: p.subject || 'N/A',
+                                        topic: p.topic || 'N/A',
+                                        timestamp: p.uploadedAt
+                                    });
+                                }
+                            });
+                        })
+                );
+            });
+
+            await Promise.all(pdfPromises);
+
+            // Final sort & slice
+            recent.sort((a, b) => b.timestamp - a.timestamp);
+            recent = recent.slice(0, 10);
+
+            list.innerHTML = recent.length === 0 
+                ? '<p style="text-align:center; padding:20px; color:#888;">No recent additions yet.</p>'
+                : '';
+
+            recent.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'recent-item';
+                if (item.type === 'teacher') {
+                    el.innerHTML = `
+                        <h4><i class="fas fa-user-plus"></i> New Teacher: ${item.name}</h4>
+                        <p>Subject: ${item.subject} ${item.icon ? ` | Icon: ${item.icon}` : ''}</p>
+                        <div class="recent-actions">
+                            <button class="btn" onclick="openEditTeacherModal('${item.id}')">Edit</button>
+                            <button class="btn danger" onclick="openDeleteModal('teacher', '${item.id}', '${item.name.replace(/'/g, "\\'")}')">Delete</button>
+                        </div>
+                    `;
+                } else {
+                    el.innerHTML = `
+                        <h4><i class="fas fa-file-pdf"></i> New PDF: ${item.name}</h4>
+                        <p>Teacher: ${teachers[item.teacherId]?.name || 'Unknown'} | Class: ${item.class} | Topic: ${item.topic}</p>
+                        <div class="recent-actions">
+                            <button class="btn" onclick="openEditPDFModal('${item.teacherId}', '${item.id}', '${item.name.replace(/'/g, "\\'")}', '${item.url}', '${item.class}', '${item.subject}', '${item.topic}', '${item.comment || ''}')">Edit</button>
+                            <button class="btn danger" onclick="openDeleteModal('pdf', '${item.teacherId}', '${item.id}', '${item.name.replace(/'/g, "\\'")}')">Delete</button>
+                        </div>
+                    `;
+                }
+                list.appendChild(el);
+            });
+        } catch (err) {
+            console.error('Error loading recent:', err);
+            list.innerHTML = '<p style="color:#d32f2f; text-align:center; padding:20px;">Error loading recent additions. Check console.</p>';
+        }
+    }
+
+    // ────────────────────────────────────────────────
+    //  Modal Functions (unchanged from previous)
+    // ────────────────────────────────────────────────
+    function openModal(id) {
+        document.getElementById(id).style.display = 'flex';
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    function openEditTeacherModal(id) {
+        db.ref(`teachers notes/teachers/${id}`).once('value').then(snap => {
+            const t = snap.val();
+            document.getElementById('edit-teacher-id').value = id;
+            document.getElementById('edit-teacher-name').value = t.name || '';
+            document.getElementById('edit-teacher-subject').value = t.subject || '';
+            document.getElementById('edit-teacher-icon').value = t.icon || '';
+            openModal('edit-teacher-modal');
+        }).catch(err => alert('Cannot load teacher: ' + err.message));
+    }
+
+    function saveTeacherEdit() {
+        const id = document.getElementById('edit-teacher-id').value;
+        const name = document.getElementById('edit-teacher-name').value.trim();
+        const subject = document.getElementById('edit-teacher-subject').value.trim();
+        const icon = document.getElementById('edit-teacher-icon').value.trim();
+
+        if (!name) return alert('Teacher name is required');
+
+        const updates = { name, subject: subject || 'General' };
+        if (icon) updates.icon = icon; else updates.icon = null; // remove if cleared
+
+        db.ref(`teachers notes/teachers/${id}`).update(updates).then(() => {
+            alert('Teacher updated!');
+            closeModal('edit-teacher-modal');
+            loadTeachersDropdown();
+            loadRecent();
+        }).catch(err => alert('Error updating: ' + err.message));
+    }
+
+    function openEditPDFModal(teacherId, pdfId, name, url, cls, subj, topic, comment) {
+        document.getElementById('edit-pdf-teacher-id').value = teacherId;
+        document.getElementById('edit-pdf-id').value = pdfId;
+        document.getElementById('edit-pdf-name').value = name || '';
+        document.getElementById('edit-pdf-url').value = url || '';
+        document.getElementById('edit-pdf-class').value = cls || '';
+        document.getElementById('edit-pdf-subject').value = subj || '';
+        document.getElementById('edit-pdf-topic').value = topic || '';
+        document.getElementById('edit-pdf-comment').value = comment || '';
+        openModal('edit-pdf-modal');
+    }
+
+    function savePDFEdit() {
+        const teacherId = document.getElementById('edit-pdf-teacher-id').value;
+        const pdfId = document.getElementById('edit-pdf-id').value;
+        const name = document.getElementById('edit-pdf-name').value.trim();
+        const url = document.getElementById('edit-pdf-url').value.trim();
+        const cls = document.getElementById('edit-pdf-class').value.trim();
+        const subject = document.getElementById('edit-pdf-subject').value.trim();
+        const topic = document.getElementById('edit-pdf-topic').value.trim();
+        const comment = document.getElementById('edit-pdf-comment').value.trim();
+
+        if (!name || !url) return alert('Name and URL are required');
+
+        db.ref(`teachers notes/teachers/${teacherId}/pdfs/${pdfId}`).update({
+            name,
+            url,
+            class: cls || 'N/A',
+            subject: subject || 'N/A',
+            topic: topic || 'N/A',
+            comment: comment || 'No comment'
+        }).then(() => {
+            alert('PDF updated!');
+            closeModal('edit-pdf-modal');
+            loadRecent();
+        }).catch(err => alert('Error updating: ' + err.message));
+    }
+
+    function openDeleteModal(type, teacherId, pdfIdOrName, name = '') {
+        document.getElementById('delete-type').value = type;
+        document.getElementById('delete-teacher-id').value = teacherId;
+        document.getElementById('delete-pdf-id').value = pdfIdOrName;
+        document.getElementById('delete-message').textContent = 
+            type === 'teacher' 
+                ? `Delete teacher "${name}" and all notes? This cannot be undone.`
+                : `Delete PDF "${name}"? This cannot be undone.`;
+
+        openModal('delete-confirm-modal');
+    }
+
+    function confirmDelete() {
+        const type = document.getElementById('delete-type').value;
+        const teacherId = document.getElementById('delete-teacher-id').value;
+        const pdfId = document.getElementById('delete-pdf-id').value;
+
+        closeModal('delete-confirm-modal');
+
+        if (type === 'teacher') {
+            db.ref(`teachers notes/teachers/${teacherId}`).remove().then(() => {
+                alert('Teacher and notes deleted!');
+                loadTeachersDropdown();
+                loadRecent();
+            }).catch(err => alert('Error: ' + err.message));
+        } else {
+            db.ref(`teachers notes/teachers/${teacherId}/pdfs/${pdfId}`).remove().then(() => {
+                alert('PDF deleted!');
+                loadRecent();
+            }).catch(err => alert('Error: ' + err.message));
+        }
+    }
+
+    // Search recent items
+    document.getElementById('search-bar').addEventListener('input', e => {
+        const term = e.target.value.toLowerCase();
+        document.querySelectorAll('#recent-list .recent-item').forEach(item => {
+            item.style.display = item.textContent.toLowerCase().includes(term) ? '' : 'none';
+        });
+    });
+
+    function navigate(page) {
+        console.log('Navigating to:', page);
+    }
+
+    // Init
+    window.onload = () => {
+        loadTeachersDropdown();
+        // loadRecent() is now called automatically after teachers load
+    };
+</script>
+</body>
+</html>

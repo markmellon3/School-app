@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin - Manage Notes (DB only)</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+  <style>
+    :root { --primary:#0056d2; --success:#28a745; --danger:#dc3545; --light:#f8f9fa; }
+    body { font-family:'Segoe UI',sans-serif; background:#f5f7fa; color:#333; margin:0; padding:0; }
+    header { background:linear-gradient(135deg,#003d99,#0056d2); color:white; padding:1rem 1.5rem; display:flex; justify-content:space-between; align-items:center; box-shadow:0 3px 10px rgba(0,0,0,0.2); }
+    header h1 { font-size:1.5rem; }
+    .container { max-width:1100px; margin:2rem auto; padding:0 1rem; }
+    .card { background:white; border-radius:10px; box-shadow:0 3px 12px rgba(0,0,0,0.08); margin-bottom:1.8rem; overflow:hidden; }
+    .card-header { background:var(--primary); color:white; padding:1rem 1.4rem; font-weight:600; }
+    .btn { padding:0.6rem 1.2rem; border:none; border-radius:6px; cursor:pointer; font-weight:500; color:white; }
+    .btn-success { background:var(--success); }
+    .btn-danger  { background:var(--danger); }
+    .btn:hover { opacity:0.92; }
+    table { width:100%; border-collapse:collapse; }
+    th,td { padding:0.9rem 1rem; text-align:left; border-bottom:1px solid #eee; }
+    th { background:#f1f5f9; font-weight:600; }
+    tr:hover { background:#f8fbff; }
+    .upload-area { padding:1.5rem; background:#f8f9fa; border-top:1px solid #eee; }
+    .upload-area select, .upload-area input[type="file"] { margin:0.8rem 0; padding:0.6rem; width:100%; max-width:400px; display:block; }
+    .status { margin-top:0.8rem; font-weight:500; }
+    .warning { background:#fff3cd; color:#856404; padding:1rem; border-radius:6px; margin:1rem; border:1px solid #ffeeba; }
+    .no-data { text-align:center; padding:3rem; color:#777; font-style:italic; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1><i class="fas fa-database"></i> Admin – PDFs in Realtime Database</h1>
+</header>
+
+<div class="container">
+
+  <div class="warning">
+    <strong>Important warning</strong><br>
+    Storing PDFs directly in Realtime Database is <strong>not recommended</strong> for files > ~1–2 MB.<br>
+    It will be very slow, expensive, and may hit size limits or timeouts.<br>
+    Use this only for very small PDFs during testing/learning.
+  </div>
+
+  <div class="card">
+    <div class="card-header">Upload New PDF (saved as base64 in DB)</div>
+    <div class="upload-area">
+      <select id="upload-class">
+        <option value="">Select Class</option>
+        <option value="senior1">Senior 1</option>
+        <option value="senior2">Senior 2</option>
+        <option value="senior3">Senior 3</option>
+        <option value="senior4">Senior 4</option>
+        <option value="senior5">Senior 5</option>
+        <option value="senior6">Senior 6</option>
+      </select>
+
+      <select id="upload-subject">
+        <option value="">Select Subject</option>
+        <option value="mathematics">Mathematics</option>
+        <option value="english">English</option>
+        <option value="biology">Biology</option>
+        <option value="chemistry">Chemistry</option>
+        <option value="physics">Physics</option>
+        <option value="geography">Geography</option>
+        <option value="history">History</option>
+        <option value="literature">Literature</option>
+        <option value="computer">Computer Studies</option>
+        <option value="fineart">Fine Art</option>
+        <option value="physicaleducation">Physical Education</option>
+        <option value="foodandnutrition">Food and Nutrition</option>
+        <option value="agriculture">Agriculture</option>
+      </select>
+
+      <input type="file" id="pdf-file" accept="application/pdf"/>
+      <button class="btn btn-success" onclick="uploadToDatabase()">Upload PDF to Database</button>
+      <div id="upload-status" class="status"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">All PDFs Stored in Database</div>
+    <div id="pdf-table-container">
+      <p class="no-data">Loading PDFs...</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ────────────────────────────────────────────────
+//  Firebase Config
+// ────────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyDZX4_ERFcaFz45XIDLjiE-YWX3HMz1ed4",
+  authDomain: "school-app-1197a.firebaseapp.com",
+  projectId: "school-app-1197a",
+  databaseURL: "https://school-app-1197a-default-rtdb.firebaseio.com/",
+  storageBucket: "school-app-1197a.firebasestorage.app",
+  messagingSenderId: "979399244156",
+  appId: "1:979399244156:web:67de0b02712e36bf0a0cf9",
+  measurementId: "G-JMMHX323NT"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// ────────────────────────────────────────────────
+//  Upload PDF → convert to base64 → save in Realtime DB
+// ────────────────────────────────────────────────
+async function uploadToDatabase() {
+  const classSel = document.getElementById('upload-class').value;
+  const subjSel  = document.getElementById('upload-subject').value;
+  const fileInput = document.getElementById('pdf-file');
+  const status = document.getElementById('upload-status');
+
+  if (!classSel || !subjSel) {
+    status.style.color = 'red';
+    status.textContent = 'Please select class and subject.';
+    return;
+  }
+
+  const file = fileInput.files[0];
+  if (!file) {
+    status.style.color = 'red';
+    status.textContent = 'Please choose a PDF file.';
+    return;
+  }
+
+  if (file.type !== 'application/pdf') {
+    status.style.color = 'red';
+    status.textContent = 'Only PDF files allowed.';
+    return;
+  }
+
+  // Very important size check – Realtime DB hates large records
+  if (file.size > 3 * 1024 * 1024) { // 3 MB hard limit recommendation
+    status.style.color = 'red';
+    status.textContent = 'File too large! Max ~3 MB recommended for database storage.';
+    return;
+  }
+
+  status.style.color = '#555';
+  status.textContent = 'Reading file and converting to base64...';
+
+  try {
+    const base64 = await fileToBase64(file);
+
+    const entry = {
+      name: file.name,
+      base64: base64,
+      mime: file.type,
+      sizeMB: (file.size / (1024 * 1024)).toFixed(2),
+      uploadedAt: new Date().toISOString()
+    };
+
+    await db.ref(`subjects/${classSel}/${subjSel}/pdfs`).push(entry);
+
+    status.style.color = 'var(--success)';
+    status.textContent = 'Upload successful! (stored as base64 in database)';
+    fileInput.value = '';
+
+    setTimeout(() => status.textContent = '', 4000);
+  } catch (err) {
+    status.style.color = 'var(--danger)';
+    status.textContent = 'Failed: ' + err.message;
+    console.error(err);
+  }
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => {
+      // Remove data:image/...;base64, prefix
+      const base64 = reader.result.split(',')[1];
+      resolve(base64);
+    };
+    reader.onerror = error => reject(error);
+  });
+}
+
+// ────────────────────────────────────────────────
+//  Load & display all PDFs from DB
+// ────────────────────────────────────────────────
+function loadAllPDFsAdmin() {
+  const container = document.getElementById('pdf-table-container');
+  container.innerHTML = '<p class="no-data">Loading all PDFs...</p>';
+
+  db.ref('subjects').on('value', snapshot => {
+    let html = '<table><thead><tr><th>Class</th><th>Subject</th><th>Filename</th><th>Size</th><th>Uploaded</th><th>Actions</th></tr></thead><tbody>';
+    let hasAny = false;
+
+    snapshot.forEach(classSnap => {
+      const classKey = classSnap.key;
+      const className = {senior1:'Senior 1',senior2:'Senior 2',senior3:'Senior 3',senior4:'Senior 4',senior5:'Senior 5',senior6:'Senior 6'}[classKey] || classKey;
+
+      classSnap.forEach(subjSnap => {
+        const subjKey = subjSnap.key;
+        const subjName = {mathematics:'Mathematics',english:'English',biology:'Biology',chemistry:'Chemistry',physics:'Physics',geography:'Geography',history:'History',literature:'Literature',computer:'Computer Studies',fineart:'Fine Art'}[subjKey] || subjKey;
+
+        subjSnap.child('pdfs').forEach(pdfSnap => {
+          hasAny = true;
+          const pdf = pdfSnap.val();
+          const date = pdf.uploadedAt ? new Date(pdf.uploadedAt).toLocaleDateString() : '—';
+
+          html += `
+            <tr>
+              <td>${className}</td>
+              <td>${subjName}</td>
+              <td>${pdf.name}</td>
+              <td>${pdf.sizeMB || '?'} MB</td>
+              <td>${date}</td>
+              <td>
+                <button class="btn btn-primary" onclick="viewBase64PDF('${pdf.base64}', '${pdf.name}')">View</button>
+                <button class="btn btn-danger" onclick="deletePDF('${classKey}', '${subjKey}', '${pdfSnap.key}', '${pdf.name}')">Delete</button>
+              </td>
+            </tr>
+          `;
+        });
+      });
+    });
+
+    html += '</tbody></table>';
+    container.innerHTML = hasAny ? html : '<p class="no-data">No PDFs in database yet.</p>';
+  });
+}
+
+function viewBase64PDF(base64, fileName) {
+  const byteCharacters = atob(base64);
+  const byteNumbers = new Array(byteCharacters.length);
+  for (let i = 0; i < byteCharacters.length; i++) {
+    byteNumbers[i] = byteCharacters.charCodeAt(i);
+  }
+  const byteArray = new Uint8Array(byteNumbers);
+  const blob = new Blob([byteArray], {type: 'application/pdf'});
+  const url = URL.createObjectURL(blob);
+  window.open(url, '_blank');
+
+  // Optional: clean up after some time
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+async function deletePDF(classKey, subjectKey, pdfKey, fileName) {
+  if (!confirm(`Delete "${fileName}" from database?`)) return;
+
+  try {
+    await db.ref(`subjects/${classKey}/${subjectKey}/pdfs/${pdfKey}`).remove();
+    alert("Deleted from database.");
+  } catch (err) {
+    alert("Delete failed: " + err.message);
+  }
+}
+
+// Init
+window.addEventListener('load', loadAllPDFsAdmin);
+</script>
+</body>
+</html>

@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kampala Excellence Secondary School</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+   <style>
+    * {
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+        font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    html {
+        -webkit-text-size-adjust: 100%;     /* prevent iOS font size scaling */
+        touch-action: manipulation;         /* faster tap response */
+    }
+
+    body {
+        background:#f0f4f8;
+        color:#333;
+        min-height:100vh;
+        overflow-x:hidden;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    header {
+        background: linear-gradient(135deg, #0056d2, #003d99);
+        padding: 10px 14px;
+        position: fixed;
+        top: 0; left: 0; right: 0;
+        z-index: 1000;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+    }
+
+    #search-bar {
+        width: 100%;
+        padding: 12px 16px;
+        border: none;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.96);
+        font-size: 15px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+        transition: all 0.25s;
+    }
+
+    #search-bar:focus {
+        box-shadow: 0 0 0 3px rgba(0,86,210,0.25);
+        outline: none;
+    }
+
+    #hero {
+        height: 240px;
+        margin-top: 56px;           /* header height + some breathing room */
+        background: linear-gradient(rgba(0,0,0,0.58), rgba(0,0,0,0.68)),
+                    url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=2070&auto=format&fit=crop') center/cover no-repeat;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        color: white;
+        text-align: center;
+        text-shadow: 0 2px 6px rgba(0,0,0,0.65);
+    }
+
+    .logo {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 4px solid white;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.38);
+    }
+
+    .logo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    #hero h1 {
+        font-size: 1.75rem;
+        margin-top: 12px;
+        font-weight: 700;
+        line-height: 1.15;
+    }
+
+    .page {
+        position: absolute;
+        inset: 0;
+        padding: 70px 12px 90px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        transition: transform 0.45s cubic-bezier(0.25,0.8,0.25,1), opacity 0.4s;
+        opacity: 0;
+        transform: translateX(100%);
+        background: #f0f4f8;
+    }
+
+    .page.active {
+        opacity: 1;
+        transform: translateX(0);
+        position: relative;
+        z-index: 10;
+    }
+
+    .card {
+        background: white;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 6px 16px rgba(0,0,0,0.09);
+        transition: all 0.28s ease;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .card:active {
+        transform: scale(0.97);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+
+    .card .icon {
+        background: linear-gradient(135deg, #0056d2, #00c853);
+        height: 130px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 48px;
+        color: white;
+    }
+
+    .card-content {
+        padding: 16px;
+        text-align: center;
+    }
+
+    .card h3 {
+        font-size: 1.28rem;
+        margin-bottom: 6px;
+        color: #0056d2;
+    }
+
+    .card p {
+        color: #555;
+        font-size: 0.88rem;
+        line-height: 1.35;
+    }
+
+    #classes-grid,
+    #subject-grid,
+    .pdf-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+    }
+
+    .back-btn {
+        margin-bottom: 20px;
+        padding: 12px 24px;
+        background: #ff4757;
+        color: white;
+        border: none;
+        border-radius: 999px;
+        font-size: 1rem;
+        font-weight: 500;
+        cursor: pointer;
+        box-shadow: 0 3px 10px rgba(255,71,87,0.3);
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    #subject-class-title,
+    #pdf-subject-title {
+        text-align: center;
+        font-size: 1.8rem;
+        color: #0056d2;
+        margin-bottom: 20px;
+        line-height: 1.2;
+    }
+
+    .pdf-card {
+        background: white;
+        border-radius: 12px;
+        padding: 14px;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        transition: all 0.25s;
+    }
+
+    .pdf-card:active {
+        transform: translateY(-2px);
+    }
+
+    .pdf-icon {
+        font-size: 42px;
+        color: #f44336;
+        flex-shrink: 0;
+    }
+
+    .pdf-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .pdf-info h4 {
+        font-size: 1.02rem;
+        margin-bottom: 4px;
+        line-height: 1.3;
+    }
+
+    .pdf-info small {
+        color: #666;
+        font-size: 0.82rem;
+    }
+
+    .pdf-actions button {
+        background: #0056d2;
+        color: white;
+        border: none;
+        padding: 9px 16px;
+        border-radius: 999px;
+        font-size: 0.88rem;
+        cursor: pointer;
+        margin-left: 6px;
+        min-width: 68px;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .pdf-actions button.download {
+        background: #28a745;
+    }
+
+    footer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: white;
+        box-shadow: 0 -3px 12px rgba(0,0,0,0.1);
+        display: flex;
+        justify-content: space-around;
+        padding: 8px 0;
+        z-index: 1000;
+    }
+
+    .nav-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: #555;
+        font-size: 0.78rem;
+        padding: 6px 10px;
+        min-width: 64px;
+        border-radius: 10px;
+        transition: all 0.22s;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .nav-btn i {
+        font-size: 1.45rem;
+        margin-bottom: 3px;
+    }
+
+    .nav-btn.active {
+        color: #0056d2;
+        background: rgba(0,86,210,0.08);
+    }
+
+    .modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.62);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+        padding: 16px;
+    }
+
+    .modal-content {
+        background: white;
+        width: 100%;
+        max-width: 420px;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 10px 38px rgba(0,0,0,0.28);
+    }
+
+    .modal-header {
+        padding: 16px 20px;
+        background: #0056d2;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 1.15rem;
+    }
+
+    .modal-body {
+        padding: 20px;
+    }
+
+    /* ────────────────────────────────────────────── */
+    /*               MEDIA QUERIES                    */
+    /* ────────────────────────────────────────────── */
+
+    @media (max-width: 560px) {
+        #hero {
+            height: 210px;
+            margin-top: 52px;
+        }
+
+        #hero h1 {
+            font-size: 1.6rem;
+            padding: 0 20px;
+        }
+
+        .logo {
+            width: 88px;
+            height: 88px;
+            border-width: 4px;
+        }
+
+        .page {
+            padding: 64px 10px 90px;
+        }
+
+        #classes-grid,
+        #subject-grid,
+        .pdf-list {
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+
+        .card .icon {
+            height: 120px;
+            font-size: 44px;
+        }
+
+        .back-btn {
+            padding: 11px 22px;
+            font-size: 0.96rem;
+        }
+
+        #subject-class-title,
+        #pdf-subject-title {
+            font-size: 1.65rem;
+        }
+
+        .pdf-actions button {
+            padding: 8px 14px;
+            font-size: 0.84rem;
+            min-width: 64px;
+        }
+
+        .nav-btn {
+            padding: 6px 8px;
+            min-width: 58px;
+            font-size: 0.74rem;
+        }
+
+        .nav-btn i {
+            font-size: 1.38rem;
+        }
+    }
+
+    @media (max-width: 360px) {
+        header {
+            padding: 8px 10px;
+        }
+
+        #search-bar {
+            font-size: 14px;
+            padding: 10px 14px;
+        }
+
+        #hero h1 {
+            font-size: 1.45rem;
+        }
+    }
+    .flame-image-container {
+    position: relative;
+    height: 160px;
+    overflow: hidden;
+}
+
+.flame-bg-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(0.9) contrast(1.15);
+}
+
+.flame-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 68px;
+    color: rgba(255, 255, 255, 0.95);
+    text-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    z-index: 2;
+}
+.resource-nav-buttons {
+    display: flex;
+    flex-wrap: nowrap;           /* prevents wrapping to new line */
+    gap: 12px;                   /* space between buttons */
+    padding: 16px 12px;
+    margin: 20px 0;
+    overflow-x: auto;            /* allows horizontal scroll on very small screens if needed */
+    justify-content: center;     /* centers the pair if there's extra space */
+}
+
+.nav-resource-btn {
+    flex: 1 1 0;                 /* both buttons take equal width */
+    min-width: 140px;            /* prevents them from becoming too narrow */
+    max-width: 220px;            /* optional: limits max width on larger screens */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 18px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: white;
+    background: linear-gradient(135deg, #0056d2, #003d99);
+    border: none;
+    border-radius: 14px;
+    box-shadow: 0 5px 15px rgba(0, 86, 210, 0.25);
+    cursor: pointer;
+    transition: all 0.25s ease;
+    white-space: nowrap;         /* keeps text in one line */
+    -webkit-tap-highlight-color: transparent;
+}
+
+.nav-resource-btn:hover,
+.nav-resource-btn:active {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(0, 86, 210, 0.35);
+}
+
+.nav-resource-btn i {
+    font-size: 1.4rem;
+}
+
+/* On very small screens → allow buttons to scroll horizontally if they don't fit */
+@media (max-width: 400px) {
+    .resource-nav-buttons {
+        justify-content: flex-start;
+        padding: 16px 8px;
+    }
+    
+    .nav-resource-btn {
+        font-size: 0.95rem;
+        padding: 12px 16px;
+        min-width: 130px;
+    }
+}
+.search-container {
+    position: relative;
+    width: 100%;
+}
+
+.suggestions-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    margin-top: 8px;
+    max-height: 320px;
+    overflow-y: auto;
+    z-index: 999;
+    display: none;
+    border: 1px solid #e0e0e0;
+}
+
+.suggestions-dropdown.show {
+    display: block;
+}
+
+.suggestion-item {
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: all 0.18s;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.suggestion-item:last-child {
+    border-bottom: none;
+}
+
+.suggestion-item:hover,
+.suggestion-item:focus,
+.suggestion-item.active {
+    background: #e3f2fd;
+    outline: none;
+}
+
+.suggestion-item .highlight {
+    background: #fff3cd;
+    padding: 2px 4px;
+    border-radius: 3px;
+}
+
+.suggestion-item small {
+    display: block;
+    color: #666;
+    font-size: 0.82rem;
+    margin-top: 3px;
+}
+
+/* Scrollbar styling (optional) */
+.suggestions-dropdown::-webkit-scrollbar {
+    width: 6px;
+}
+.suggestions-dropdown::-webkit-scrollbar-thumb {
+    background: #aaa;
+    border-radius: 3px;
+}
+</style>
+</head>
+<body>
+
+<header>
+    <div class="search-container">
+        <input type="text" id="search-bar" placeholder="🔍 Search classes, subjects or PDFs...">
+        <div id="suggestions" class="suggestions-dropdown"></div>
+    </div>
+</header>
+
+<div id="hero">
+    <div class="logo">
+        <img src="https://thumbs.dreamstime.com/b/open-book-icon-school-logo-badge-template-vector-design-sun-icons-386082962.jpg" alt="School Logo">
+    </div>
+    <h1> Secondary School</h1>
+</div>
+
+<div class="resource-nav-buttons">
+    <a href="teacher.html" class="nav-resource-btn">
+        <i class="fas fa-book-reader"></i>
+        <span>Teachers Notes</span>
+    </a>
+
+    <a href="pastpapers.html" class="nav-resource-btn">
+        <i class="fas fa-file-alt"></i>
+        <span>Past Papers</span>
+    </a>
+</div>
+
+<!-- Page: Classes -->
+<div id="classes-page" class="page active">
+    <div id="classes-grid">
+        <div class="card" onclick="goToSubjects('senior1')">
+            <div class="icon"><i class="fas fa-graduation-cap"></i></div>
+            <div class="card-content"><h3>Senior 1</h3><p>Ordinary Level Foundation</p></div>
+        </div>
+        <div class="card" onclick="goToSubjects('senior2')">
+            <div class="icon"><i class="fas fa-graduation-cap"></i></div>
+            <div class="card-content"><h3>Senior 2</h3><p>Ordinary Level Foundation</p></div>
+        </div>
+        <div class="card" onclick="goToSubjects('senior3')">
+            <div class="icon"><i class="fas fa-graduation-cap"></i></div>
+            <div class="card-content"><h3>Senior 3</h3><p>Ordinary Level</p></div>
+        </div>
+        <div class="card" onclick="goToSubjects('senior4')">
+            <div class="icon"><i class="fas fa-graduation-cap"></i></div>
+            <div class="card-content"><h3>Senior 4</h3><p>Ordinary Level Completion</p></div>
+        </div>
+        <div class="card" onclick="goToSubjects('senior5')">
+            <div class="icon"><i class="fas fa-graduation-cap"></i></div>
+            <div class="card-content"><h3>Senior 5</h3><p>Advanced Level</p></div>
+        </div>
+        <div class="card" onclick="goToSubjects('senior6')">
+            <div class="icon"><i class="fas fa-graduation-cap"></i></div>
+            <div class="card-content"><h3>Senior 6</h3><p>Advanced Level Completion</p></div>
+        </div>
+    </div>
+</div>
+
+<!-- Page: Subjects -->
+<div id="subjects-page" class="page">
+    <button class="back-btn" onclick="goBack()">← Back to Classes</button>
+    <h2 id="subject-class-title"></h2>
+    <div id="subject-grid"></div>
+</div>
+
+<!-- Page: PDFs -->
+<div id="pdfs-page" class="page">
+    <button class="back-btn" onclick="goBack()">← Back to Subjects</button>
+    <h2 id="pdf-subject-title"></h2>
+    <button onclick="showUploadModal()" style="margin:0 0 24px; background:#28a745; color:white; border:none; padding:14px; border-radius:50px; width:100%; font-size:1.1rem; box-shadow:0 4px 15px rgba(40,167,69,0.3);">📤 Upload New PDF</button>
+    <div id="pdf-list" class="pdf-list"></div>
+</div>
+
+<!-- Search Results -->
+<div id="search-results" class="page">
+    <h2 style="text-align:center; margin-bottom:20px;">Search Results</h2>
+    <div id="search-grid" class="pdf-list"></div>
+</div>
+
+<!-- Upload Modal -->
+<div id="upload-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Upload PDF</h3>
+            <span onclick="hideUploadModal()" style="cursor:pointer; font-size:2rem; color:white;">×</span>
+        </div>
+        <div class="modal-body">
+            <input type="file" id="pdf-file" accept=".pdf" style="width:100%; margin-bottom:20px; font-size:1rem;">
+            <button onclick="uploadFile()" style="width:100%; padding:14px; background:#0056d2; color:white; border:none; border-radius:50px; font-size:1.1rem;">Upload to Firebase</button>
+            <p id="upload-status" style="margin-top:16px; text-align:center; color:#555;"></p>
+        </div>
+    </div>
+</div>
+
+<footer id="main-nav">
+    <div class="nav-btn active" onclick="navigate(1)"><i class="fas fa-home"></i><span>Home</span></div>
+    <div class="nav-btn" onclick="navigate(2)"><i class="fas fa-book"></i><span>Classes</span></div>
+    <div class="nav-btn" onclick="navigate(3)"><i class="fas fa-search"></i><span>Search</span></div>
+    <div class="nav-btn" onclick="navigate('profile')"><i class="fas fa-user"></i><span>Profile</span></div>
+</footer>
+
+<script>
+    // === REPLACE WITH YOUR REAL FIREBASE CONFIG ===
+    const firebaseConfig = {
+        apiKey: "AIzaSyDZX4_ERFcaFz45XIDLjiE-YWX3HMz1ed4",
+        authDomain: "school-app-1197a.firebaseapp.com",
+        projectId: "school-app-1197a",
+        storageBucket: "school-app-1197a.firebasestorage.app",
+        messagingSenderId: "979399244156",
+        appId: "1:979399244156:web:67de0b02712e36bf0a0cf9",
+        measurementId: "G-JMMHX323NT"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const storage = firebase.storage();
+
+    let currentClassKey = '';
+    let currentSubjectKey = '';
+    let currentSubjectName = '';
+    let allPDFs = [];
+    let history = ['classes'];
+
+    const classDisplay = {
+        senior1: "Senior 1", senior2: "Senior 2", senior3: "Senior 3",
+        senior4: "Senior 4", senior5: "Senior 5", senior6: "Senior 6"
+    };
+
+   const subjectDisplay = {
+    mathematics: "Mathematics",
+    english: "English",
+    biology: "Biology",
+    chemistry: "Chemistry",
+    physics: "Physics",
+    geography: "Geography",
+    history: "History",
+    literature: "Literature",
+    computer: "Computer Studies",
+    fineart: "Fine Art",
+    physicaleducation: "Physical Education",     // ← changed to lowercase
+    foodandnutrition: "Food and Nutrition",      // ← changed to lowercase
+    agriculture: "Agriculture"
+};
+
+    const subjectsList = Object.keys(subjectDisplay);
+
+    function loadAllPDFs() {
+        db.ref('subjects').on('value', snapshot => {
+            allPDFs = [];
+            snapshot.forEach(classSnap => {
+                const classKey = classSnap.key;
+                classSnap.forEach(subjSnap => {
+                    const subjKey = subjSnap.key;
+                    subjSnap.child('pdfs').forEach(pdfSnap => {
+                        allPDFs.push({
+                            ...pdfSnap.val(),
+                            classKey, subjectKey: subjKey,
+                            className: classDisplay[classKey],
+                            subjectName: subjectDisplay[subjKey] || subjKey,
+                            pdfKey: pdfSnap.key
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    function loadPDFs(classKey, subjectKey) {
+        currentClassKey = classKey;
+        currentSubjectKey = subjectKey;
+        currentSubjectName = subjectDisplay[subjectKey] || subjectKey;
+
+        document.getElementById('pdf-subject-title').innerHTML = 
+            `${currentSubjectName} <small style="color:#666; font-size:1rem;">• ${classDisplay[classKey]}</small>`;
+
+        const pdfListEl = document.getElementById('pdf-list');
+        pdfListEl.innerHTML = '<p style="text-align:center; padding:50px 0; color:#777;">Loading PDFs...</p>';
+
+        db.ref(`subjects/${classKey}/${subjectKey}/pdfs`).on('value', snapshot => {
+            pdfListEl.innerHTML = '';
+            if (!snapshot.exists()) {
+                pdfListEl.innerHTML = '<p style="text-align:center; padding:60px 0; color:#888;">No PDFs yet — upload one!</p>';
+                return;
+            }
+            snapshot.forEach(child => {
+                const pdf = child.val();
+                const div = document.createElement('div');
+                div.className = 'pdf-card';
+                div.innerHTML = `
+                    <div class="pdf-icon"><i class="fas fa-file-pdf"></i></div>
+                    <div class="pdf-info">
+                        <h4>${pdf.name}</h4>
+                        <small>Uploaded: ${new Date(pdf.uploadedAt).toLocaleDateString()}</small>
+                    </div>
+                    <div class="pdf-actions">
+                        <button onclick="viewPDF('${pdf.url}')">View</button>
+                        <button class="download" onclick="downloadPDF('${pdf.url}', '${pdf.name}')">Download</button>
+                    </div>
+                `;
+                pdfListEl.appendChild(div);
+            });
+        });
+    }
+
+    function viewPDF(url) { window.open(url, '_blank'); }
+
+    function downloadPDF(url, name) {
+        const a = document.createElement('a');
+        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    function goToSubjects(classKey) {
+        currentClassKey = classKey;
+        document.getElementById('subject-class-title').textContent = classDisplay[classKey];
+
+        const grid = document.getElementById('subject-grid');
+        grid.innerHTML = '';
+
+        subjectsList.forEach(subKey => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <div class="icon"><i class="fas fa-book-open"></i></div>
+                <div class="card-content">
+                    <h3>${subjectDisplay[subKey]}</h3>
+                    <p>Notes & Past Papers</p>
+                </div>
+            `;
+            card.onclick = () => goToPDFs(classKey, subKey);
+            grid.appendChild(card);
+        });
+
+        showPage('subjects');
+        history.push('subjects');
+    }
+
+    function goToPDFs(classKey, subjectKey) {
+        loadPDFs(classKey, subjectKey);
+        showPage('pdfs');
+        history.push('pdfs');
+    }
+
+    function showPage(pageId) {
+        document.querySelectorAll('.page').forEach(p => {
+            p.classList.remove('active');
+        });
+        document.getElementById(pageId + '-page').classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        if (pageId === 'classes') {
+            document.querySelector('.nav-btn:nth-child(2)').classList.add('active');
+        } else if (pageId === 'search-results') {
+            document.querySelector('.nav-btn:nth-child(3)').classList.add('active');
+        } else {
+            document.querySelector('.nav-btn:nth-child(1)').classList.add('active');
+        }
+    }
+
+    function goBack() {
+        if (history.length <= 1) return;
+        history.pop();
+        const prev = history[history.length - 1];
+        showPage(prev);
+    }
+
+    function showUploadModal() {
+        document.getElementById('upload-modal').style.display = 'flex';
+        document.getElementById('pdf-file').value = '';
+        document.getElementById('upload-status').textContent = '';
+    }
+
+    function hideUploadModal() {
+        document.getElementById('upload-modal').style.display = 'none';
+    }
+
+    async function uploadFile() {
+        const fileInput = document.getElementById('pdf-file');
+        const status = document.getElementById('upload-status');
+        const file = fileInput.files[0];
+
+        if (!file) return status.textContent = 'Please select a file.';
+        if (file.type !== 'application/pdf') return status.textContent = 'Only PDF files allowed.';
+
+        status.textContent = 'Uploading...';
+        const storageRef = storage.ref(`pdfs/${currentClassKey}/${currentSubjectKey}/${file.name}`);
+
+        try {
+            const snapshot = await storageRef.put(file);
+            const url = await snapshot.ref.getDownloadURL();
+
+            await db.ref(`subjects/${currentClassKey}/${currentSubjectKey}/pdfs`).push({
+                name: file.name,
+                url,
+                uploadedAt: new Date().toISOString(),
+                size: (file.size / 1024 / 1024).toFixed(2) + ' MB'
+            });
+
+            status.style.color = '#28a745';
+            status.textContent = 'Upload successful!';
+            setTimeout(hideUploadModal, 1800);
+        } catch (err) {
+            status.style.color = '#ff4757';
+            status.textContent = 'Error: ' + err.message;
+        }
+    }
+
+  function setupSearch() {
+    const searchBar = document.getElementById('search-bar');
+    const suggestionsEl = document.getElementById('suggestions');
+    let debounceTimer;
+    let selectedIndex = -1;
+
+    const classKeys = ['senior1', 'senior2', 'senior3', 'senior4', 'senior5', 'senior6'];
+    const classDisplay = {
+        senior1: "Senior 1", senior2: "Senior 2", senior3: "Senior 3",
+        senior4: "Senior 4", senior5: "Senior 5", senior6: "Senior 6"
+    };
+
+    const subjectDisplay = {
+    mathematics: "Mathematics",
+    english: "English",
+    biology: "Biology",
+    chemistry: "Chemistry",
+    physics: "Physics",
+    geography: "Geography",
+    history: "History",
+    literature: "Literature",
+    computer: "Computer Studies",
+    fineart: "Fine Art",
+    physicaleducation: "Physical Education",     // ← changed to lowercase
+    foodandnutrition: "Food and Nutrition",      // ← changed to lowercase
+    agriculture: "Agriculture"
+};
+
+    function hideSuggestions() {
+        suggestionsEl.classList.remove('show');
+        suggestionsEl.innerHTML = '';
+        selectedIndex = -1;
+    }
+
+    function highlight(text, query) {
+        if (!query) return text;
+        const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        return text.replace(regex, '<span class="highlight">$1</span>');
+    }
+
+    function renderSuggestions(items) {
+        suggestionsEl.innerHTML = '';
+        if (items.length === 0) {
+            suggestionsEl.innerHTML = '<div class="suggestion-item" style="color:#888; text-align:center; padding:12px;">No matches found</div>';
+            suggestionsEl.classList.add('show');
+            return;
+        }
+
+        items.slice(0, 10).forEach((item, index) => {   // limit to 10 for cleaner UX
+            const div = document.createElement('div');
+            div.className = 'suggestion-item';
+            div.dataset.index = index;
+
+            let html = '';
+            if (item.type === 'class') {
+                html = `<strong>${highlight(item.name, searchBar.value)}</strong>
+                        <small>Class</small>`;
+            } else if (item.type === 'subject') {
+                html = `<strong>${highlight(item.subjectName, searchBar.value)}</strong>
+                        <small>in ${highlight(item.className, searchBar.value)}</small>`;
+            } else if (item.type === 'pdf') {
+                html = `<strong>${highlight(item.name, searchBar.value)}</strong>
+                        <small>${highlight(item.className, searchBar.value)} • ${highlight(item.subjectName, searchBar.value)}</small>`;
+            }
+
+            div.innerHTML = html;
+
+            div.addEventListener('click', () => {
+                if (item.type === 'class') {
+                    searchBar.value = item.name;
+                    goToSubjects(item.key);           // jump directly to subjects page
+                } else if (item.type === 'subject') {
+                    searchBar.value = `${item.className} ${item.subjectName}`;
+                    goToPDFs(item.classKey, item.subjectKey);   // jump to PDFs
+                } else {
+                    searchBar.value = item.name;
+                    performSearch(searchBar.value.toLowerCase().trim());
+                }
+                hideSuggestions();
+            });
+
+            suggestionsEl.appendChild(div);
+        });
+
+        suggestionsEl.classList.add('show');
+    }
+
+    searchBar.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        const q = searchBar.value.trim().toLowerCase();
+
+        debounceTimer = setTimeout(() => {
+            if (q.length === 0) {
+                hideSuggestions();
+                if (history[history.length - 1] === 'search-results') goBack();
+                return;
+            }
+
+            const terms = q.split(/\s+/).filter(Boolean);
+
+            // ── 1. Class matches ───────────────────────────────────────
+            let suggestions = [];
+            classKeys.forEach(key => {
+                const name = classDisplay[key].toLowerCase();
+                if (terms.every(t => name.includes(t))) {
+                    suggestions.push({
+                        type: 'class',
+                        key: key,
+                        name: classDisplay[key]
+                    });
+                }
+            });
+
+            // ── 2. Subject matches (across classes) ─────────────────────
+            Object.keys(subjectDisplay).forEach(subKey => {
+                const subName = subjectDisplay[subKey].toLowerCase();
+                if (terms.every(t => subName.includes(t))) {
+                    classKeys.forEach(clsKey => {
+                        // Only suggest subject if it exists in Firebase (optional check)
+                        // Here we assume most subjects exist in most classes
+                        suggestions.push({
+                            type: 'subject',
+                            classKey: clsKey,
+                            subjectKey: subKey,
+                            className: classDisplay[clsKey],
+                            subjectName: subjectDisplay[subKey]
+                        });
+                    });
+                }
+            });
+
+            // ── 3. PDF matches (fallback / more specific) ───────────────
+            const pdfSuggestions = allPDFs
+                .filter(pdf => {
+                    const text = [
+                        pdf.name.toLowerCase(),
+                        pdf.className.toLowerCase(),
+                        pdf.subjectName.toLowerCase()
+                    ].join(' ');
+                    return terms.every(term => text.includes(term));
+                })
+                .map(pdf => ({
+                    type: 'pdf',
+                    ...pdf
+                }));
+
+            // Combine → classes first, then subjects, then PDFs
+            const finalSuggestions = [
+                ...suggestions,           // classes + subjects
+                ...pdfSuggestions.slice(0, 6)   // limit PDFs so list doesn't explode
+            ];
+
+            renderSuggestions(finalSuggestions);
+
+            // Also show full search results page
+            if (history[history.length - 1] !== 'search-results') {
+                showPage('search-results');
+                history.push('search-results');
+            }
+            performSearch(q);
+
+        }, 220);
+    });
+
+    // ── Keyboard navigation (unchanged) ─────────────────────────────
+    searchBar.addEventListener('keydown', e => {
+        if (!suggestionsEl.classList.contains('show')) return;
+        const items = suggestionsEl.querySelectorAll('.suggestion-item');
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            selectedIndex = (selectedIndex + 1) % items.length;
+            updateSelection();
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            selectedIndex = (selectedIndex - 1 + items.length) % items.length;
+            updateSelection();
+        } else if (e.key === 'Enter' && selectedIndex >= 0) {
+            e.preventDefault();
+            const selected = items[selectedIndex];
+            if (selected) selected.click();
+        } else if (e.key === 'Escape') {
+            hideSuggestions();
+        }
+    });
+
+    function updateSelection() {
+        const items = suggestionsEl.querySelectorAll('.suggestion-item');
+        items.forEach((el, i) => {
+            el.classList.toggle('active', i === selectedIndex);
+            if (i === selectedIndex) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        });
+    }
+
+    document.addEventListener('click', e => {
+        if (!searchBar.contains(e.target) && !suggestionsEl.contains(e.target)) {
+            hideSuggestions();
+        }
+    });
+}
+   function navigate(page) {
+    // Reset active states
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+    if (page === 'profile') {
+        window.location.href = 'profile.html';
+        return;
+    }
+
+    // Highlight correct footer button (1-based index)
+    const btnIndex = page - 1;
+    if (btnIndex >= 0 && btnIndex < 4) {
+        document.querySelectorAll('.nav-btn')[btnIndex].classList.add('active');
+    }
+
+    if (page === 1) {
+        // Home → usually latest class/subject view or fallback to classes
+        history = ['classes'];
+        showPage('classes');
+    } 
+    else if (page === 2) {
+        // Classes tab
+        history = ['classes'];
+        showPage('classes');
+    } 
+    else if (page === 3) {
+        // Search tab
+        document.getElementById('search-bar').focus();
+        if (document.getElementById('search-bar').value.trim().length >= 2) {
+            // already has query → show results
+            showPage('search-results');
+            history.push('search-results');
+        } else {
+            // empty search → just focus input, stay on current page or go home
+            showPage('classes');
+            history = ['classes'];
+        }
+    }
+}
+function showPage(pageId) {
+    document.querySelectorAll('.page').forEach(p => {
+        p.classList.remove('active');
+    });
+    const pageElement = document.getElementById(pageId + '-page');
+    if (pageElement) {
+        pageElement.classList.add('active');
+    }
+
+    // Update footer active state according to main view
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+    if (pageId === 'classes' || pageId === 'subjects' || pageId === 'pdfs') {
+        document.querySelector('.nav-btn:nth-child(2)').classList.add('active'); // Classes
+    } else if (pageId === 'search-results') {
+        document.querySelector('.nav-btn:nth-child(3)').classList.add('active'); // Search
+    } else {
+        document.querySelector('.nav-btn:nth-child(1)').classList.add('active'); // Home
+    }
+}
+
+function goBack() {
+    if (history.length <= 1) {
+        showPage('classes');
+        history = ['classes'];
+        return;
+    }
+    history.pop();
+    const prev = history[history.length - 1];
+    showPage(prev);
+}
+   
+    window.onload = () => {
+        loadAllPDFs();
+        setupSearch();
+        showPage('classes');
+        console.log("App initialized");
+    };
+</script>
+</body>
+</html> 

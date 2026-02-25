@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Profile - Kampala Excellence Secondary School</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Firebase v9 compat -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        /* ==========================================================================
+   BASE & RESET
+   ========================================================================== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
+}
+
+body {
+    background: #f0f4f8;
+    color: #333;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* ==========================================================================
+   HEADER & SEARCH
+   ========================================================================== */
+header {
+    background: linear-gradient(135deg, #0056d2, #003d99);
+    padding: 10px 14px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+}
+
+#search-bar {
+    width: 100%;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.96);
+    font-size: 15px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
+
+#search-bar:focus {
+    box-shadow: 0 0 0 3px rgba(0,86,210,0.25);
+    outline: none;
+}
+
+/* ==========================================================================
+   HERO SECTION
+   ========================================================================== */
+#hero {
+    height: 220px;
+    margin-top: 56px;
+    background: linear-gradient(rgba(0,0,0,0.58), rgba(0,0,0,0.68)),
+                url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=2070&auto=format&fit=crop') center/cover;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    text-align: center;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.65);
+}
+
+.logo {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 4px solid white;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.38);
+}
+
+.logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#hero h1 {
+    font-size: 1.7rem;
+    margin-top: 12px;
+    font-weight: 700;
+}
+
+/* ==========================================================================
+   PAGE / CONTENT LAYOUT
+   ========================================================================== */
+.page {
+    position: absolute;
+    inset: 0;
+    padding: 70px 12px 90px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    transition: transform 0.45s cubic-bezier(0.25,0.8,0.25,1), opacity 0.4s;
+    opacity: 0;
+    transform: translateX(100%);
+    background: #f0f4f8;
+}
+
+.page.active {
+    opacity: 1;
+    transform: translateX(0);
+    position: relative;
+    z-index: 10;
+}
+
+/* ==========================================================================
+   AUTH / LOGIN / SIGNUP CARDS
+   ========================================================================== */
+.auth-card {
+    background: white;
+    border-radius: 14px;
+    padding: 24px;
+    margin: 20px auto;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.09);
+    max-width: 400px;
+}
+
+.auth-card h2 {
+    text-align: center;
+    color: #0056d2;
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+}
+
+/* ==========================================================================
+   FORMS (GENERAL)
+   ========================================================================== */
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    color: #333;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: border-color 0.25s;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    border-color: #0056d2;
+    outline: none;
+}
+
+.auth-btn {
+    width: 100%;
+    background: #0056d2;
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+    margin-bottom: 12px;
+}
+
+.auth-btn:hover {
+    background: #003d99;
+    transform: translateY(-1px);
+}
+
+.toggle-auth {
+    text-align: center;
+    color: #666;
+    margin-top: 16px;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.toggle-auth:hover {
+    color: #0056d2;
+}
+
+.forgot-password {
+    text-align: center;
+    margin-top: 8px;
+}
+
+.forgot-password a {
+    color: #0056d2;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.forgot-password a:hover {
+    color: #003d99;
+}
+
+/* ==========================================================================
+   PROFILE DISPLAY – Enhanced Modern Style
+   ========================================================================== */
+#profile-display.profile-section {
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 20px;
+    padding: 28px 24px;
+    margin: 24px 16px;
+    box-shadow: 
+        0 10px 38px rgba(31, 38, 135, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    transition: transform 0.28s ease, box-shadow 0.28s ease;
+}
+
+#profile-display:hover {
+    transform: translateY(-3px);
+    box-shadow: 
+        0 22px 48px rgba(31, 38, 135, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Section headings with icons */
+#profile-display h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #0056d2;
+    font-size: 1.38rem;
+    font-weight: 700;
+    margin: 32px 0 18px;
+    padding-bottom: 10px;
+    position: relative;
+}
+
+#profile-display h3:first-child {
+    margin-top: 0;
+}
+
+#profile-display h3 i {
+    font-size: 1.4rem;
+    opacity: 0.9;
+}
+
+#profile-display h3::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 48px;
+    height: 3px;
+    background: linear-gradient(90deg, #0056d2, #60a5fa);
+    border-radius: 2px;
+}
+
+/* Profile Info Grid */
+#profile-info.profile-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px 24px;
+    margin-bottom: 16px;
+}
+
+.profile-field {
+    background: rgba(249, 250, 251, 0.7);
+    padding: 18px 20px;
+    border-radius: 14px;
+    border: 1px solid rgba(0, 86, 210, 0.09);
+    transition: all 0.26s ease;
+}
+
+.profile-field:hover {
+    background: white;
+    border-color: rgba(0, 86, 210, 0.18);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+.profile-field strong {
+    color: #1e293b;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.profile-field span,
+.profile-field div {
+    color: #334155;
+    font-size: 1.05rem;
+    line-height: 1.5;
+}
+
+/* ==========================================================================
+   SECTION CARDS – Individual cards for each profile section
+   ========================================================================== */
+.section-card {
+    background: rgba(255, 255, 255, 0.78);          /* semi-transparent base */
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 16px;
+    padding: 24px;
+    margin: 24px 16px;                              /* good breathing room between cards */
+    box-shadow: 
+        0 8px 32px rgba(31, 38, 135, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    transition: all 0.28s ease;
+    overflow: hidden;
+}
+
+.section-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 
+        0 20px 44px rgba(31, 38, 135, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* Headings inside cards */
+.section-card h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #0056d2;
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin: 0 0 20px 0;                             /* tighter top margin inside card */
+    padding-bottom: 12px;
+    position: relative;
+}
+
+.section-card h3 i {
+    font-size: 1.4rem;
+    opacity: 0.92;
+}
+
+.section-card h3::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 50px;
+    height: 3px;
+    background: linear-gradient(90deg, #0056d2, #60a5fa);
+    border-radius: 2px;
+}
+
+/* ==========================================================================
+   Keep your existing #recent-downloads styles (minor tweaks for card context)
+   ========================================================================== */
+#recent-downloads {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+}
+
+#recent-downloads:empty::before {
+    content: "No recent downloads yet";
+    display: block;
+    text-align: center;
+    color: #94a3b8;
+    padding: 50px 0;
+    font-style: italic;
+    font-size: 1.05rem;
+}
+
+/* ==========================================================================
+   Request section – now inside its own card (remove outer background/margin)
+   ========================================================================== */
+.request-section {
+    background: transparent;                        /* no extra bg – card already has it */
+    border: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Form elements – keep your existing, but ensure nice spacing */
+.request-section .form-group {
+    margin-bottom: 20px;
+}
+
+/* ... keep your input, select, textarea, label, .request-btn styles ... */
+
+/* ==========================================================================
+   Messages section – now inside card (remove extra bg/margin)
+   ========================================================================== */
+.messages-section {
+    background: transparent;
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-height: 160px;                              /* give it some height when empty */
+}
+
+/* ... keep your #messages-list, .message, .no-messages, scrollbar styles ... */
+
+/* Optional: Reduce top margin on first card if needed */
+#profile-display .section-card:first-child {
+    margin-top: 16px;
+}
+
+/* ==========================================================================
+   REQUEST SECTION
+   ========================================================================== */
+.request-section {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    margin: 20px 12px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.09);
+}
+
+.request-section h3 {
+    color: #0056d2;
+    margin-bottom: 16px;
+    font-size: 1.3rem;
+}
+
+.request-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.request-btn {
+    background: #28a745;
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+}
+
+.request-btn:hover {
+    background: #218838;
+    transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   MESSAGES SECTION
+   ========================================================================== */
+.messages-section {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    margin: 20px 12px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.09);
+}
+
+.messages-section h3 {
+    color: #0056d2;
+    margin-bottom: 16px;
+    font-size: 1.3rem;
+}
+
+.message {
+    background: #f8f9fa;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    border-left: 4px solid #0056d2;
+}
+
+.message.admin {
+    border-left-color: #28a745;
+}
+
+.message h4 {
+    font-size: 1rem;
+    margin-bottom: 4px;
+}
+
+.message p {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.no-messages {
+    text-align: center;
+    color: #888;
+    padding: 40px 0;
+}
+
+/* ==========================================================================
+   FOOTER / NAVIGATION
+   ========================================================================== */
+footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    box-shadow: 0 -3px 12px rgba(0,0,0,0.1);
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 0;
+    z-index: 1000;
+}
+
+.nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #555;
+    font-size: 0.78rem;
+    padding: 6px 10px;
+    min-width: 64px;
+    border-radius: 10px;
+    transition: all 0.22s;
+}
+
+.nav-btn i {
+    font-size: 1.45rem;
+    margin-bottom: 3px;
+}
+
+.nav-btn.active {
+    color: #0056d2;
+    background: rgba(0,86,210,0.08);
+}
+
+/* ==========================================================================
+   LOGOUT BUTTON
+   ========================================================================== */
+.logout-btn {
+    width: 100%;
+    background: #dc3545;
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 24px;
+    transition: all 0.25s;
+}
+
+.logout-btn:hover {
+    background: #c82333;
+    transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   MEDIA QUERIES
+   ========================================================================== */
+@media (max-width: 560px) {
+    #hero {
+        height: 210px;
+        margin-top: 52px;
+    }
+    #hero h1 {
+        font-size: 1.6rem;
+        padding: 0 20px;
+    }
+    .logo {
+        width: 88px;
+        height: 88px;
+        border-width: 4px;
+    }
+    .page {
+        padding: 64px 10px 90px;
+    }
+    .nav-btn {
+        padding: 6px 8px;
+        min-width: 58px;
+        font-size: 0.74rem;
+    }
+    .nav-btn i {
+        font-size: 1.38rem;
+    }
+    .profile-info {
+        grid-template-columns: 1fr;
+    }
+    .request-form {
+        gap: 8px;
+    }
+    .request-btn {
+        padding: 12px;
+    }
+}
+    </style>
+</head>
+<body>
+
+<header>
+  <input type="text" id="search-bar" placeholder="Search your profile or requests...">
+</header>
+
+<div id="hero">
+  <div class="logo">
+    <img src="https://thumbs.dreamstime.com/b/open-book-icon-school-logo-badge-template-vector-design-sun-icons-386082962.jpg" alt="School Logo">
+  </div>
+  <h1>Profile</h1>
+</div>
+
+<!-- Auth / Profile Page -->
+<div id="profile-page" class="page active">
+  <!-- Auth Form (Sign Up / Sign In / Reset) -->
+  <div id="auth-form" class="auth-card">
+    <h2 id="auth-title">Create Account</h2>
+
+    <!-- Sign Up Form -->
+    <form id="signup-form" style="display:block;">
+      <div class="form-group">
+        <label for="first-name">First Name <span style="color:#d32f2f;">*</span></label>
+        <input type="text" id="first-name" required>
+      </div>
+      <div class="form-group">
+        <label for="second-name">Second Name <span style="color:#d32f2f;">*</span></label>
+        <input type="text" id="second-name" required>
+      </div>
+      <div class="form-group">
+        <label for="age">Age <span style="color:#d32f2f;">*</span></label>
+        <input type="number" id="age" min="12" max="18" required>
+      </div>
+      <div class="form-group">
+        <label for="class">Class <span style="color:#d32f2f;">*</span></label>
+        <select id="class" required>
+          <option value="">Select Class</option>
+          <option value="Senior 1">Senior 1</option>
+          <option value="Senior 2">Senior 2</option>
+          <option value="Senior 3">Senior 3</option>
+          <option value="Senior 4">Senior 4</option>
+          <option value="Senior 5">Senior 5</option>
+          <option value="Senior 6">Senior 6</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="phone">Phone Number <span style="color:#d32f2f;">*</span></label>
+        <input type="tel" id="phone" required>
+      </div>
+      <div class="form-group">
+        <label for="email">Email <span style="color:#d32f2f;">*</span></label>
+        <input type="email" id="email" required>
+      </div>
+      <div class="form-group">
+        <label for="residence">Place of Residence <span style="color:#d32f2f;">*</span></label>
+        <input type="text" id="residence" required>
+      </div>
+      <div class="form-group">
+        <label for="signup-password">Password <span style="color:#d32f2f;">*</span></label>
+        <input type="password" id="signup-password" required minlength="6">
+      </div>
+      <button type="submit" class="auth-btn" id="signup-btn">Create Account</button>
+    </form>
+
+    <!-- Sign In Form -->
+    <form id="signin-form" style="display:none;">
+      <div class="form-group">
+        <label for="signin-identifier">Email or Phone Number <span style="color:#d32f2f;">*</span></label>
+        <input type="text" id="signin-identifier" required placeholder="Enter email or phone">
+      </div>
+      <div class="form-group">
+        <label for="signin-password">Password <span style="color:#d32f2f;">*</span></label>
+        <input type="password" id="signin-password" required minlength="6">
+      </div>
+      <button type="submit" class="auth-btn" id="signin-btn">Sign In</button>
+      <div class="forgot-password">
+        <a onclick="showResetForm()">Forgot Password?</a>
+      </div>
+    </form>
+
+    <!-- Password Reset Form -->
+    <form id="reset-form" style="display:none;">
+      <div class="form-group">
+        <label for="reset-identifier">Email or Phone Number <span style="color:#d32f2f;">*</span></label>
+        <input type="text" id="reset-identifier" required placeholder="Enter email or phone">
+      </div>
+      <button type="submit" class="auth-btn" id="reset-btn">Send Reset Link</button>
+      <div class="toggle-auth" onclick="showSignInForm()">Back to Sign In</div>
+    </form>
+
+    <p class="toggle-auth" id="toggle-auth-text" onclick="toggleAuth()">Already have an account? <strong>Sign In</strong></p>
+  </div>
+
+  <!-- Profile Display (shown after login) -->
+<div id="profile-display" class="profile-section" style="display:none;" role="region" aria-label="User Profile Dashboard">
+
+  <section class="profile-card">
+    <h3><i class="fas fa-user-circle"></i> My Profile</h3>
+    <div id="profile-info" class="profile-info" aria-live="polite"></div>
+  </section>
+
+  <section class="profile-card">
+    <h3><i class="fas fa-download"></i> Recently Downloaded</h3>
+    <div id="recent-downloads" role="list" aria-label="Recent downloads list"></div>
+  </section>
+
+  <section class="profile-card">
+    <h3><i class="fas fa-envelope"></i> Request New Work</h3>
+    <div class="request-section">
+      <form id="request-form" novalidate>
+        <div class="form-group">
+          <label for="request-subject">Subject <span class="required" aria-hidden="true">*</span></label>
+          <input type="text" id="request-subject" name="subject" required aria-required="true">
+        </div>
+        <div class="form-group">
+          <label for="request-topic">Topic <span class="required" aria-hidden="true">*</span></label>
+          <input type="text" id="request-topic" name="topic" required aria-required="true">
+        </div>
+        <div class="form-group">
+          <label for="request-class">Class <span class="required" aria-hidden="true">*</span></label>
+          <select id="request-class" name="class" required aria-required="true">
+            <option value="">Select Class</option>
+            <option value="Senior 1">Senior 1</option>
+            <option value="Senior 2">Senior 2</option>
+            <option value="Senior 3">Senior 3</option>
+            <option value="Senior 4">Senior 4</option>
+            <option value="Senior 5">Senior 5</option>
+            <option value="Senior 6">Senior 6</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="request-message">Message <span class="required" aria-hidden="true">*</span></label>
+          <textarea id="request-message" name="message" rows="4" required aria-required="true" 
+                    placeholder="Describe what you need... (e.g. topic difficulty, number of pages, deadline)"></textarea>
+        </div>
+        <button type="submit" class="request-btn" aria-label="Send your resource request">
+          <i class="fas fa-paper-plane"></i> Send Request
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <section class="profile-card">
+    <h3><i class="fas fa-comments"></i> My Messages</h3>
+    <div class="messages-section">
+      <div id="messages-list" class="no-messages" role="log" aria-live="polite">
+        Loading messages...
+      </div>
+    </div>
+  </section>
+
+</div>
+
+    <!-- Logout Button - Added here -->
+    <button class="logout-btn" id="logout-btn">Log Out</button>
+  </div>
+</div>
+
+<footer id="main-nav">
+    <div class="nav-btn" onclick="navigateTo('home')">
+        <i class="fas fa-home"></i>
+        <span>Home</span>
+    </div>
+    
+    <div class="nav-btn" onclick="navigateTo('events')">
+        <i class="fas fa-calendar-alt"></i>
+        <span>Events</span>
+    </div>
+    
+    <div class="nav-btn" onclick="navigateTo('message')">
+        <i class="fas fa-envelope"></i>  <!-- changed fa-message → fa-envelope (more standard) -->
+        <span>Messages</span>
+    </div>
+    
+    <div class="nav-btn active" onclick="navigateTo('profile')">
+        <i class="fas fa-user"></i>
+        <span>Profile</span>
+    </div>
+</footer>
+
+<script>
+    // Navigation (same as your other pages)
+   function navigateTo(page) {
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+
+    switch (page) {
+        case 'home':
+            window.location.href = 'index.html';
+            break;
+        case 'events':
+            window.location.href = 'events.html';
+            break;
+        case 'message':
+            window.location.href = 'message.html';
+            break;
+        case 'profile':
+            // Already here – do nothing or refresh if needed
+            break;
+    }
+}
+
+    // Your Firebase config
+    const firebaseConfig = {
+        apiKey: "AIzaSyDZX4_ERFcaFz45XIDLjiE-YWX3HMz1ed4",
+        authDomain: "school-app-1197a.firebaseapp.com",
+        projectId: "school-app-1197a",
+        storageBucket: "school-app-1197a.firebasestorage.app",
+        messagingSenderId: "979399244156",
+        appId: "1:979399244156:web:67de0b02712e36bf0a0cf9",
+        measurementId: "G-JMMHX323NT"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    let user = null;
+    let downloads = JSON.parse(localStorage.getItem('downloadedNotes') || '[]');
+
+    // Toggle between signup / signin / reset
+    function toggleAuth() {
+        const signup = document.getElementById('signup-form');
+        const signin = document.getElementById('signin-form');
+        const reset = document.getElementById('reset-form');
+        const title = document.getElementById('auth-title');
+        const toggleText = document.getElementById('toggle-auth-text');
+
+        if (signup.style.display !== 'none') {
+            signup.style.display = 'none';
+            signin.style.display = 'block';
+            reset.style.display = 'none';
+            title.textContent = 'Sign In';
+            toggleText.innerHTML = 'Don\'t have an account? <strong>Create Account</strong>';
+        } else {
+            signup.style.display = 'block';
+            signin.style.display = 'none';
+            reset.style.display = 'none';
+            title.textContent = 'Create Account';
+            toggleText.innerHTML = 'Already have an account? <strong>Sign In</strong>';
+        }
+    }
+
+    function showResetForm() {
+        document.getElementById('signin-form').style.display = 'none';
+        document.getElementById('signup-form').style.display = 'none';
+        document.getElementById('reset-form').style.display = 'block';
+        document.getElementById('auth-title').textContent = 'Reset Password';
+        document.getElementById('toggle-auth-text').innerHTML = 'Back to Sign In';
+    }
+
+    function showSignInForm() {
+        document.getElementById('reset-form').style.display = 'none';
+        document.getElementById('signup-form').style.display = 'none';
+        document.getElementById('signin-form').style.display = 'block';
+        document.getElementById('auth-title').textContent = 'Sign In';
+        document.getElementById('toggle-auth-text').innerHTML = 'Don\'t have an account? <strong>Create Account</strong>';
+    }
+
+    // Sign Up
+    document.getElementById('signup-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const firstName = document.getElementById('first-name').value.trim();
+        const secondName = document.getElementById('second-name').value.trim();
+        const age = document.getElementById('age').value;
+        const cls = document.getElementById('class').value;
+        const phone = document.getElementById('phone').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const residence = document.getElementById('residence').value.trim();
+        const password = document.getElementById('signup-password').value;
+
+        if (!firstName || !secondName || !age || !cls || !phone || !email || !residence || !password) {
+            return alert('Please fill all required fields');
+        }
+
+        try {
+            const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+            user = userCredential.user;
+
+            const profileData = {
+                firstName,
+                secondName,
+                fullName: `${firstName} ${secondName}`,
+                age,
+                class: cls,
+                phone,
+                email,
+                residence,
+                createdAt: firebase.database.ServerValue.TIMESTAMP
+            };
+
+            await db.ref(`people/${user.uid}`).set(profileData);
+
+            document.getElementById('auth-form').style.display = 'none';
+            document.getElementById('profile-display').style.display = 'block';
+            loadProfile();
+            loadMessages();
+            loadRecentDownloads();
+        } catch (error) {
+            alert('Sign Up Error: ' + error.message);
+        }
+    });
+
+    // Sign In (email or phone + password)
+    document.getElementById('signin-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const identifier = document.getElementById('signin-identifier').value.trim();
+        const password = document.getElementById('signin-password').value;
+
+        if (!identifier || !password) return alert('Email/Phone and password are required');
+
+        try {
+            // Try email login first
+            let userCredential = await auth.signInWithEmailAndPassword(identifier, password).catch(async err => {
+                // If email fails, try phone (assuming phone is stored as email-like)
+                const phoneQuery = await db.ref('people').orderByChild('phone').equalTo(identifier).once('value');
+                if (!phoneQuery.exists()) throw err;
+
+                const users = phoneQuery.val();
+                const uid = Object.keys(users)[0];
+                const emailFromPhone = users[uid].email;
+                userCredential = await auth.signInWithEmailAndPassword(emailFromPhone, password);
+            });
+
+            user = userCredential.user;
+
+            document.getElementById('auth-form').style.display = 'none';
+            document.getElementById('profile-display').style.display = 'block';
+            loadProfile();
+            loadMessages();
+            loadRecentDownloads();
+        } catch (error) {
+            alert('Sign In Error: ' + error.message);
+        }
+    });
+
+    // Password Reset
+    document.getElementById('reset-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const identifier = document.getElementById('reset-identifier').value.trim();
+
+        if (!identifier) return alert('Please enter your email or phone number');
+
+        try {
+            // Try email reset first
+            await auth.sendPasswordResetEmail(identifier);
+            alert('Password reset email sent! Check your inbox.');
+        } catch (err) {
+            // If email fails, try phone lookup
+            const phoneQuery = await db.ref('people').orderByChild('phone').equalTo(identifier).once('value');
+            if (phoneQuery.exists()) {
+                const users = phoneQuery.val();
+                const emailFromPhone = Object.values(users)[0].email;
+                await auth.sendPasswordResetEmail(emailFromPhone);
+                alert('Password reset email sent to your registered email!');
+            } else {
+                alert('No account found with that email/phone.');
+            }
+        }
+    });
+
+    // Load profile info
+    async function loadProfile() {
+        if (!user) return;
+
+        const snap = await db.ref(`people/${user.uid}`).once('value');
+        const profile = snap.val() || {};
+        const info = document.getElementById('profile-info');
+        info.innerHTML = `
+            <div class="profile-field">
+                <strong>Full Name</strong>
+                <div>${profile.fullName || 'N/A'}</div>
+            </div>
+            <div class="profile-field">
+                <strong>Age</strong>
+                <div>${profile.age || 'N/A'}</div>
+            </div>
+            <div class="profile-field">
+                <strong>Class</strong>
+                <div>${profile.class || 'N/A'}</div>
+            </div>
+            <div class="profile-field">
+                <strong>Phone</strong>
+                <div>${profile.phone || 'N/A'}</div>
+            </div>
+            <div class="profile-field">
+                <strong>Email</strong>
+                <div>${profile.email || 'N/A'}</div>
+            </div>
+            <div class="profile-field">
+                <strong>Residence</strong>
+                <div>${profile.residence || 'N/A'}</div>
+            </div>
+        `;
+    }
+
+    // Load recent downloads
+    function loadRecentDownloads() {
+        const container = document.getElementById('recent-downloads');
+        container.innerHTML = downloads.length === 0
+            ? '<p style="text-align:center; color:#888; padding:20px;">No downloads yet.</p>'
+            : '';
+
+        downloads.slice(0, 5).forEach(d => {
+            const item = document.createElement('div');
+            item.innerHTML = `
+                <div style="background:#f8f9fa; padding:12px; border-radius:8px; margin-bottom:8px;">
+                    <h4>${d.name}</h4>
+                    <small>${d.class} • ${d.subject} • ${d.topic}</small>
+                    <button onclick="viewPDF('${d.url}')" style="background:#0056d2; color:white; border:none; padding:6px 12px; border-radius:4px; margin-top:8px; cursor:pointer;">Open</button>
+                </div>
+            `;
+            container.appendChild(item);
+        });
+    }
+
+    // Send request
+    document.getElementById('request-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!user) return alert('Please log in first');
+
+        const subject = document.getElementById('request-subject').value.trim();
+        const topic = document.getElementById('request-topic').value.trim();
+        const cls = document.getElementById('request-class').value.trim();
+        const message = document.getElementById('request-message').value.trim();
+
+        if (!subject || !topic || !cls || !message) return alert('Please fill all fields');
+
+        const profileSnap = await db.ref(`people/${user.uid}`).once('value');
+        const profile = profileSnap.val() || {};
+
+        const requestData = {
+            type: 'request',
+            subject,
+            topic,
+            class: cls,
+            message,
+            userId: user.uid,
+            userName: profile.fullName || 'N/A',
+            userEmail: profile.email || 'N/A',
+            userPhone: profile.phone || 'N/A',
+            timestamp: firebase.database.ServerValue.TIMESTAMP,
+            status: 'pending'
+        };
+
+        await db.ref(`messages/${user.uid}/requests`).push(requestData);
+
+        alert('Request sent! Admin will respond soon.');
+        e.target.reset();
+    });
+
+    // Load messages
+    // Load messages (improved to show admin replies)
+async function loadMessages() {
+    if (!user) return;
+
+    const container = document.getElementById('messages-list');
+    container.innerHTML = '<p class="no-messages">Loading messages...</p>';
+
+    try {
+        const messagesSnap = await db.ref(`messages/${user.uid}/requests`).once('value');
+        const requests = messagesSnap.val() || {};
+
+        let html = '';
+
+        Object.entries(requests).forEach(([key, msg]) => {
+            if (msg.type !== 'request') return;
+
+            const date = msg.timestamp 
+                ? new Date(msg.timestamp).toLocaleDateString() 
+                : '—';
+
+            const isAnswered = msg.status === 'answered';
+
+            let content = '';
+            let extra = '';
+
+            if (isAnswered) {
+                // Show admin reply
+                content = `
+                    <p><strong>Your request:</strong> ${msg.message || '(no message)'}</p>
+                    <div class="message admin" style="margin-top:12px;">
+                        <h4>Admin Response</h4>
+                        <p>${msg.reply || '(No text reply — see attachment)'}</p>
+                        ${msg.replyPdfUrl ? `
+                            <p style="margin-top:10px;">
+                                <strong>Attachment:</strong> 
+                                <a href="${msg.replyPdfUrl}" target="_blank" style="color:#0056d2; text-decoration:underline;">
+                                    ${msg.replyFileName || 'Download PDF'}
+                                </a>
+                            </p>
+                        ` : ''}
+                        <small>${msg.repliedAt ? new Date(msg.repliedAt).toLocaleString() : '—'} • ${msg.repliedBy || 'Admin'}</small>
+                    </div>
+                `;
+                extra = `<small style="color:#27ae60;">Answered</small>`;
+            } else {
+                // Still pending
+                content = `
+                    <p><strong>Subject:</strong> ${msg.subject || '—'}</p>
+                    <p><strong>Topic:</strong> ${msg.topic || '—'}</p>
+                    <p><strong>Class:</strong> ${msg.class || '—'}</p>
+                    <p><strong>Your message:</strong> ${msg.message || '—'}</p>
+                `;
+                extra = `<small>Pending</small>`;
+            }
+
+            html += `
+                <div class="message ${isAnswered ? 'admin' : ''}">
+                    <h4>${isAnswered ? 'Answered Request' : 'Your Request'}</h4>
+                    ${content}
+                    <small>${date} | ${extra}</small>
+                </div>
+            `;
+        });
+
+        container.innerHTML = html || '<p class="no-messages">No requests or replies yet.</p>';
+    } catch (err) {
+        console.error(err);
+        container.innerHTML = '<p class="no-messages" style="color:#dc2626;">Error loading messages</p>';
+    }
+}
+
+    // Auth state listener
+    auth.onAuthStateChanged((u) => {
+        user = u;
+        if (user) {
+            document.getElementById('auth-form').style.display = 'none';
+            document.getElementById('profile-display').style.display = 'block';
+            loadProfile();
+            loadMessages();
+            loadRecentDownloads();
+        } else {
+            document.getElementById('auth-form').style.display = 'block';
+            document.getElementById('profile-display').style.display = 'none';
+            showSignInForm(); // default to sign in
+        }
+    });
+
+    function viewPDF(url) {
+        window.open(url, '_blank');
+    }
+
+    // === Added: Logout functionality ===
+    document.getElementById('logout-btn')?.addEventListener('click', () => {
+        auth.signOut()
+            .then(() => {
+                alert('You have been logged out.');
+                // No need to manually hide/show — onAuthStateChanged will handle it
+            })
+            .catch((error) => {
+                alert('Logout failed: ' + error.message);
+            });
+    });
+</script>
+</body>
+</html>

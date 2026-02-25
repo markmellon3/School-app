@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Admin - Kampala Excellence Secondary School</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+
+    <style>
+       * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
+}
+
+body {
+    background: #f0f4f8;
+    color: #333;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Header / Hero */
+header {
+    background: linear-gradient(135deg, #0056d2, #003d99);
+    padding: 10px 14px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+}
+
+#search-bar {
+    width: 100%;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.96);
+    font-size: 15px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    transition: all 0.25s;
+}
+
+#search-bar:focus {
+    box-shadow: 0 0 0 3px rgba(0,86,210,0.25);
+    outline: none;
+}
+
+#hero {
+    height: 240px;
+    margin-top: 56px;
+    background: linear-gradient(rgba(0,0,0,0.58), rgba(0,0,0,0.68)),
+                url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=2070&auto=format&fit=crop') center/cover no-repeat;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    text-align: center;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.65);
+}
+
+.logo {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 4px solid white;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.38);
+}
+
+.logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#hero h1 {
+    font-size: 1.75rem;
+    margin-top: 12px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+/* Page transitions & layout */
+.page {
+    position: absolute;
+    inset: 0;
+    padding: 70px 12px 90px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    transition: transform 0.45s cubic-bezier(0.25,0.8,0.25,1), opacity 0.4s;
+    opacity: 0;
+    transform: translateX(100%);
+    background: #f0f4f8;
+}
+
+.page.active {
+    opacity: 1;
+    transform: translateX(0);
+    position: relative;
+    z-index: 10;
+}
+
+/* Modal */
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 16px;
+}
+
+.modal-content {
+    background: white;
+    width: 100%;
+    max-width: 440px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.30);
+}
+
+.modal-header {
+    padding: 16px 20px;
+    background: #0056d2;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.modal-body {
+    padding: 24px 20px;
+}
+
+.modal-body input,
+.modal-body textarea {
+    width: 100%;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+.modal-body textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.modal-body small {
+    color: #6b7280;
+    font-size: 0.875rem;
+    display: block;
+    margin-bottom: 12px;
+}
+
+/* Admin form (add event) */
+.admin-form {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    margin-bottom: 30px;
+}
+
+.admin-form input,
+.admin-form textarea {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.admin-form button {
+    width: 100%;
+    padding: 14px;
+    background: #0056d2;
+    color: white;
+    border: none;
+    border-radius: 50px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.admin-form button:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+}
+
+/* Event cards & section */
+.event-section h2 {
+    font-size: 1.6rem;
+    color: #0056d2;
+    margin-bottom: 16px;
+    text-align: center;
+}
+
+.event-card {
+    background: white;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+}
+
+.event-media {
+    width: 100%;
+    max-height: 280px;
+    object-fit: cover;
+    border-radius: 10px;
+    margin-bottom: 12px;
+}
+
+.event-card h3 {
+    font-size: 1.28rem;
+    margin: 10px 0 6px;
+    color: #1f2937;
+}
+
+.event-caption {
+    font-size: 1.05rem;
+    color: #374151;
+    line-height: 1.45;
+    margin-bottom: 10px;
+}
+
+.event-date {
+    font-size: 0.9rem;
+    color: #6b7280;
+    margin-bottom: 12px;
+}
+
+.event-actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.edit-btn,
+.delete-btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    color: white;
+}
+
+.edit-btn {
+    background: #3b82f6;
+}
+
+.delete-btn {
+    background: #ef4444;
+}
+
+.event-comments {
+    border-top: 1px solid #e5e7eb;
+    padding-top: 12px;
+}
+
+.event-comments h4 {
+    font-size: 1rem;
+    color: #374151;
+    margin-bottom: 8px;
+}
+
+.comment {
+    font-size: 0.9rem;
+    color: #4b5563;
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    background: #f3f4f6;
+    border-radius: 8px;
+}
+
+.add-comment {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    margin: 8px 0 6px;
+    font-size: 0.95rem;
+}
+
+/* Media previews */
+#media-preview,
+#media-preview-video,
+#edit-preview,
+#edit-preview-video {
+    display: block;
+    margin: 12px auto;
+    max-height: 240px;
+    max-width: 100%;
+    object-fit: contain;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #f9fafb;
+}
+
+/* Resource navigation buttons */
+.resource-nav-buttons {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 16px 12px;
+    margin: 20px 0;
+    overflow-x: auto;
+    justify-content: center;
+}
+
+.nav-resource-btn {
+    flex: 1 1 0;
+    min-width: 140px;
+    max-width: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 18px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: white;
+    background: linear-gradient(135deg, #0056d2, #003d99);
+    border: none;
+    border-radius: 14px;
+    box-shadow: 0 5px 15px rgba(0, 86, 210, 0.25);
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.nav-resource-btn:hover,
+.nav-resource-btn:active {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(0, 86, 210, 0.35);
+}
+
+.nav-resource-btn i {
+    font-size: 1.4rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 560px) {
+    #hero {
+        height: 210px;
+        margin-top: 52px;
+    }
+
+    #hero h1 {
+        font-size: 1.6rem;
+        padding: 0 20px;
+    }
+
+    .logo {
+        width: 88px;
+        height: 88px;
+        border-width: 4px;
+    }
+
+    .page {
+        padding: 64px 10px 90px;
+    }
+
+    .event-section h2 {
+        font-size: 1.4rem;
+    }
+}
+
+@media (max-width: 400px) {
+    .resource-nav-buttons {
+        justify-content: flex-start;
+        padding: 16px 8px;
+    }
+
+    .nav-resource-btn {
+        font-size: 0.95rem;
+        padding: 12px 16px;
+        min-width: 130px;
+    }
+}
+    </style>
+</head>
+<body>
+
+<div id="hero">
+    <div class="logo">
+        <img src="https://thumbs.dreamstime.com/b/open-book-icon-school-logo-badge-template-vector-design-sun-icons-386082962.jpg" alt="School Logo">
+    </div>
+    <h1>Admin Panel</h1>
+</div>
+
+<div class="resource-nav-buttons">
+    <a href="events.html" class="nav-resource-btn">
+        <i class="fas fa-calendar-alt"></i>
+        <span>Events Page</span>
+    </a>
+</div>
+
+<!-- Admin Page - Add & List Events -->
+<div id="classes-page" class="page active">
+    <div class="admin-form">
+        <h2>Add New Event</h2>
+        <input type="text" id="event-title" placeholder="Event Title">
+        <textarea id="event-description" placeholder="Description / Caption"></textarea>
+        <input type="date" id="event-date">
+        <input type="file" id="event-media" accept="image/*,video/*">
+        <small style="color:#666; display:block; margin:8px 0;">Choose file (images auto-upload to free host)</small>
+        <img id="media-preview" alt="Media Preview">
+        <video id="media-preview-video" controls></video>
+        <button onclick="uploadEvent()" style="width:100%; padding:14px; background:#0056d2; color:white; border:none; border-radius:50px; font-size:1.1rem; margin-top:12px;">Add Event</button>
+        <p id="upload-status" style="margin-top:12px; text-align:center;"></p>
+    </div>
+
+    <div class="event-section">
+        <h2>Recently Posted Events</h2>
+        <div id="recent-events-grid"></div>
+    </div>
+</div>
+
+<!-- Edit Event Modal -->
+<div id="edit-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Edit Event</h3>
+            <span onclick="hideEditModal()" style="cursor:pointer; font-size:2.2rem; color:white;">×</span>
+        </div>
+        <div class="modal-body">
+            <input type="text" id="edit-title" placeholder="Event Title">
+            <textarea id="edit-description" placeholder="Description / Caption"></textarea>
+            <input type="date" id="edit-date">
+
+            <input type="url" id="edit-media-url" placeholder="https://i.ibb.co/.../image.jpg  or  video url">
+            <input type="file" id="edit-media" accept="image/*,video/*" style="margin:12px 0;">
+
+            <small style="color:#777; display:block; margin:8px 0 16px;">
+                Paste direct link or choose file (images → auto-upload to ImgBB)
+            </small>
+
+            <img id="edit-preview" alt="Media Preview">
+            <video id="edit-preview-video" controls></video>
+
+            <button onclick="saveEdit()" style="width:100%; padding:14px; background:#0056d2; color:white; border:none; border-radius:50px; font-size:1.1rem; margin-top:16px;">
+                Save Changes
+            </button>
+            <p id="edit-status" style="margin-top:12px; text-align:center;"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────
+// Firebase Config & ImgBB Key
+// ──────────────────────────────────────────────
+const firebaseConfig = {
+    apiKey: "AIzaSyDZX4_ERFcaFz45XIDLjiE-YWX3HMz1ed4",
+    authDomain: "school-app-1197a.firebaseapp.com",
+    projectId: "school-app-1197a",
+    storageBucket: "school-app-1197a.firebasestorage.app",
+    messagingSenderId: "979399244156",
+    appId: "1:979399244156:web:67de0b02712e36bf0a0cf9",
+    measurementId: "G-JMMHX323NT"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const storage = firebase.storage();
+
+const IMGBB_API_KEY = "47f7dff148164ff31a5947e6ee635363";
+
+// ──────────────────────────────────────────────
+// ImgBB Upload Helper
+// ──────────────────────────────────────────────
+async function uploadToImgBB(file, statusElement) {
+    statusElement.textContent = "Uploading image...";
+    statusElement.style.color = "#666";
+
+    try {
+        const formData = new FormData();
+        formData.append("image", file);
+
+        const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+            method: "POST",
+            body: formData
+        });
+        const data = await res.json();
+
+        if (!data.success) throw new Error(data.error?.message || "Upload failed");
+
+        statusElement.textContent = "Image uploaded successfully";
+        statusElement.style.color = "#28a745";
+        return data.data.url;
+    } catch (err) {
+        console.error(err);
+        statusElement.textContent = "Upload failed: " + err.message;
+        statusElement.style.color = "#dc3545";
+        return null;
+    }
+}
+
+// ──────────────────────────────────────────────
+// Global variables
+// ──────────────────────────────────────────────
+let allEvents = [];
+let currentEditKey = '';
+
+// ──────────────────────────────────────────────
+// Load & Render Events
+// ──────────────────────────────────────────────
+function loadRecentEvents() {
+    db.ref('events').orderByChild('createdAt').limitToLast(20).on('value', snapshot => {
+        const grid = document.getElementById('recent-events-grid');
+        grid.innerHTML = '';
+        allEvents = [];
+        snapshot.forEach(child => {
+            const event = child.val();
+            event.key = child.key;
+            allEvents.push(event);
+            renderAdminEvent(event);
+        });
+    });
+}
+
+function renderAdminEvent(event) {
+    const grid = document.getElementById('recent-events-grid');
+    const div = document.createElement('div');
+    div.className = 'event-card';
+
+    let mediaHtml = '';
+    if (event.imageUrl) {
+        mediaHtml = `<img src="${event.imageUrl}" alt="Event Image" class="event-media">`;
+    } else if (event.videoUrl) {
+        mediaHtml = `<video src="${event.videoUrl}" controls class="event-media"></video>`;
+    }
+
+    div.innerHTML = `
+        ${mediaHtml}
+        <h3>${event.title || '(no title)'}</h3>
+        <p class="event-caption">${event.description || ''}</p>
+        <p class="event-date">Date: ${event.date ? new Date(event.date).toLocaleDateString() : '—'}</p>
+        <div class="event-actions">
+            <button class="edit-btn" onclick="showEditModal('${event.key}')">Edit</button>
+            <button class="delete-btn" onclick="deleteEvent(&quot;${event.key}&quot;)">Delete</button>
+        </div>
+        <div class="event-comments">
+            <h4>Comments</h4>
+            <div id="comments-${event.key}"></div>
+            <input type="text" class="add-comment" id="comment-input-${event.key}" placeholder="Add a comment...">
+            <button onclick="addComment('${event.key}')">Post</button>
+        </div>
+    `;
+    grid.prepend(div);
+    loadComments(event.key);
+}
+
+// ──────────────────────────────────────────────
+// Preview Helpers (Add & Edit)
+// ──────────────────────────────────────────────
+function showLocalPreview(file, imgEl, vidEl) {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    if (file.type.startsWith('image/')) {
+        imgEl.src = url;
+        imgEl.style.display = 'block';
+        vidEl.style.display = 'none';
+    } else if (file.type.startsWith('video/')) {
+        vidEl.src = url;
+        vidEl.style.display = 'block';
+        imgEl.style.display = 'none';
+    }
+}
+
+function updatePreviewFromUrl(url, imgEl, vidEl) {
+    imgEl.style.display = 'none';
+    vidEl.style.display = 'none';
+    if (!url) return;
+
+    if (/\.(jpe?g|png|gif|webp)$/i.test(url)) {
+        imgEl.src = url;
+        imgEl.style.display = 'block';
+    } else if (/\.(mp4|webm|ogg)$/i.test(url)) {
+        vidEl.src = url;
+        vidEl.style.display = 'block';
+    }
+}
+
+// ──────────────────────────────────────────────
+// Add New Event
+// ──────────────────────────────────────────────
+async function uploadEvent() {
+    const title = document.getElementById('event-title').value.trim();
+    const desc  = document.getElementById('event-description').value.trim();
+    const date  = document.getElementById('event-date').value;
+    const file  = document.getElementById('event-media').files[0];
+    const status = document.getElementById('upload-status');
+
+    if (!title || !desc || !date) {
+        status.textContent = 'Please fill title, description and date.';
+        status.style.color = '#dc3545';
+        return;
+    }
+
+    status.textContent = 'Processing...';
+    status.style.color = '#666';
+
+    let mediaUrl = '';
+    let isImage = file ? file.type.startsWith('image/') : false;
+
+    if (file) {
+        if (isImage) {
+            mediaUrl = await uploadToImgBB(file, status);
+            if (!mediaUrl) return;
+        } else {
+            status.textContent = "Videos: please use direct video URL instead (mp4/webm)";
+            status.style.color = '#dc3545';
+            return;
+        }
+    }
+
+    try {
+        await db.ref('events').push({
+            title,
+            description: desc,
+            date,
+            [isImage ? 'imageUrl' : 'videoUrl']: mediaUrl,
+            likes: 0,
+            createdAt: new Date().toISOString()
+        });
+
+        status.style.color = '#28a745';
+        status.textContent = 'Event published!';
+        
+        // Reset form
+        document.getElementById('event-title').value = '';
+        document.getElementById('event-description').value = '';
+        document.getElementById('event-date').value = '';
+        document.getElementById('event-media').value = '';
+        document.getElementById('media-preview').style.display = 'none';
+        document.getElementById('media-preview-video').style.display = 'none';
+    } catch (err) {
+        status.textContent = 'Failed to save event';
+        status.style.color = '#dc3545';
+        console.error(err);
+    }
+}
+
+// ──────────────────────────────────────────────
+// Edit Event
+// ──────────────────────────────────────────────
+function showEditModal(key) {
+    currentEditKey = key;
+    const event = allEvents.find(e => e.key === key);
+    if (!event) return;
+
+    document.getElementById('edit-title').value = event.title || '';
+    document.getElementById('edit-description').value = event.description || '';
+    document.getElementById('edit-date').value = event.date || '';
+
+    const url = event.imageUrl || event.videoUrl || '';
+    document.getElementById('edit-media-url').value = url;
+
+    updatePreviewFromUrl(url,
+        document.getElementById('edit-preview'),
+        document.getElementById('edit-preview-video')
+    );
+
+    document.getElementById('edit-modal').style.display = 'flex';
+    document.getElementById('edit-status').textContent = '';
+}
+
+function hideEditModal() {
+    document.getElementById('edit-modal').style.display = 'none';
+}
+
+async function saveEdit() {
+    const title = document.getElementById('edit-title').value.trim();
+    const desc  = document.getElementById('edit-description').value.trim();
+    const date  = document.getElementById('edit-date').value;
+    const url   = document.getElementById('edit-media-url').value.trim();
+    const status = document.getElementById('edit-status');
+
+    if (!title || !desc || !date) {
+        status.textContent = 'Please fill all required fields.';
+        status.style.color = '#dc3545';
+        return;
+    }
+
+    status.textContent = 'Saving...';
+    status.style.color = '#666';
+
+    const updates = { title, description: desc, date };
+
+    if (url) {
+        if (/\.(jpe?g|png|gif|webp)$/i.test(url)) {
+            updates.imageUrl = url;
+            updates.videoUrl = null;
+        } else if (/\.(mp4|webm|ogg)$/i.test(url)) {
+            updates.videoUrl = url;
+            updates.imageUrl = null;
+        } else {
+            status.textContent = 'Unsupported media format in URL';
+            status.style.color = '#dc3545';
+            return;
+        }
+    } else {
+        updates.imageUrl = null;
+        updates.videoUrl = null;
+    }
+
+    try {
+        await db.ref(`events/${currentEditKey}`).update(updates);
+        status.textContent = 'Changes saved!';
+        status.style.color = '#28a745';
+        setTimeout(hideEditModal, 1400);
+    } catch (err) {
+        status.textContent = 'Save failed';
+        status.style.color = '#dc3545';
+        console.error(err);
+    }
+}
+
+// ──────────────────────────────────────────────
+// Other functions (unchanged)
+// ──────────────────────────────────────────────
+function deleteEvent(key) {
+    console.log("deleteEvent was called → key =", key);
+
+    const reallyDelete = confirm('Delete this event permanently?\n\nKey: ' + key);
+    if (!reallyDelete) {
+        console.log("User cancelled delete");
+        return;
+    }
+
+    console.log("Starting delete operation...");
+
+    db.ref(`events/${key}`)
+        .remove()
+        .then(() => {
+            console.log("Delete SUCCESSFUL for key:", key);
+            alert("Event deleted successfully");
+        })
+        .catch((error) => {
+            console.error("Delete FAILED:", error);
+            alert("Delete failed: " + error.message + "\nCheck console for details.");
+        });
+}
+
+
+function addComment(key) {
+    const input = document.getElementById(`comment-input-${key}`);
+    const text = input.value.trim();
+    if (!text) return;
+    db.ref(`events/${key}/comments`).push({
+        text,
+        timestamp: new Date().toISOString()
+    });
+    input.value = '';
+}
+
+function loadComments(key) {
+    const div = document.getElementById(`comments-${key}`);
+    db.ref(`events/${key}/comments`).on('value', snap => {
+        div.innerHTML = '';
+        snap.forEach(child => {
+            const c = child.val();
+            const p = document.createElement('p');
+            p.className = 'comment';
+            p.textContent = c.text;
+            div.appendChild(p);
+        });
+    });
+}
+
+// (showPage, goBack, navigate functions remain unchanged - omitted for brevity)
+
+window.onload = () => {
+    loadRecentEvents();
+
+    // Attach preview listeners
+    document.getElementById('event-media').addEventListener('change', () => {
+        showLocalPreview(
+            document.getElementById('event-media').files[0],
+            document.getElementById('media-preview'),
+            document.getElementById('media-preview-video')
+        );
+    });
+
+    document.getElementById('edit-media').addEventListener('change', async () => {
+        const file = document.getElementById('edit-media').files[0];
+        if (!file) return;
+
+        showLocalPreview(file,
+            document.getElementById('edit-preview'),
+            document.getElementById('edit-preview-video')
+        );
+
+        if (file.type.startsWith('image/')) {
+            const url = await uploadToImgBB(file, document.getElementById('edit-status'));
+            if (url) {
+                document.getElementById('edit-media-url').value = url;
+            }
+        } else {
+            document.getElementById('edit-status').textContent = "Videos: paste direct URL instead";
+            document.getElementById('edit-status').style.color = "#dc3545";
+        }
+    });
+
+    document.getElementById('edit-media-url').addEventListener('input', () => {
+        updatePreviewFromUrl(
+            document.getElementById('edit-media-url').value.trim(),
+            document.getElementById('edit-preview'),
+            document.getElementById('edit-preview-video')
+        );
+    });
+
+    console.log("Admin panel initialized");
+};
+</script>
+</body>
+</html>

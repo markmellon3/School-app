@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kampala Excellence Secondary School</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+   <style>
+    /* ==========================================================================
+   BASE & RESET
+   ========================================================================== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
+}
+
+body {
+    background: #f0f4f8;
+    color: #333;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.52;
+    font-weight: 460;
+}
+
+/* ==========================================================================
+   HEADER & SEARCH BAR
+   ========================================================================== */
+header {
+    background: linear-gradient(135deg, #0056d2, #003d99);
+    padding: 12px 16px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.14);
+}
+
+#search-bar {
+    width: 100%;
+    padding: 13px 18px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.97);
+    font-size: 15.5px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.09);
+    transition: box-shadow 0.28s, transform 0.18s;
+}
+
+#search-bar:focus {
+    box-shadow: 0 0 0 4px rgba(0,86,210,0.22);
+    outline: none;
+}
+
+/* ==========================================================================
+   HERO SECTION
+   ========================================================================== */
+#hero {
+    height: 260px;
+    margin-top: 64px;
+    background: linear-gradient(rgba(0,0,0,0.58), rgba(0,0,0,0.68)),
+                url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=2070&auto=format&fit=crop') center/cover no-repeat;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    text-align: center;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.65);
+}
+
+.logo {
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 5px solid white;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.32);
+}
+
+.logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#hero h1 {
+    font-size: 1.95rem;
+    margin-top: 16px;
+    font-weight: 750;
+    line-height: 1.18;
+    letter-spacing: -0.4px;
+}
+
+/* ==========================================================================
+   PAGE TRANSITION & CONTENT AREA
+   ========================================================================== */
+.page {
+    position: absolute;
+    inset: 0;
+    padding: 80px 14px 100px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: #f0f4f8;
+    transition: transform 0.44s cubic-bezier(0.32, 0.72, 0.0, 0.98),
+                opacity 0.38s ease;
+    opacity: 0;
+    transform: translateX(100%);
+}
+
+.page.active {
+    opacity: 1;
+    transform: translateX(0);
+    position: relative;
+    z-index: 10;
+}
+
+/* ==========================================================================
+   CARDS (class cards, pdf cards, event cards, etc.)
+   ========================================================================== */
+.card,
+.pdf-card,
+.event-card {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.07),
+                0 2px 8px rgba(0,0,0,0.04);
+    transition: all 0.26s ease;
+    cursor: pointer;
+}
+
+.card:hover,
+.pdf-card:hover,
+.event-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 40px rgba(0,86,210,0.13),
+                0 4px 16px rgba(0,0,0,0.06);
+}
+
+.card:active {
+    transform: scale(0.98);
+}
+
+.card .icon {
+    background: linear-gradient(135deg, #0056d2, #00c853);
+    height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 52px;
+    color: white;
+}
+
+.card-content {
+    padding: 18px;
+    text-align: center;
+}
+
+.card h3 {
+    font-size: 1.34rem;
+    margin-bottom: 8px;
+    color: #0056d2;
+    font-weight: 680;
+}
+
+.card p {
+    color: #555;
+    font-size: 0.94rem;
+    line-height: 1.45;
+}
+
+/* ==========================================================================
+   GRIDS
+   ========================================================================== */
+#classes-grid,
+#subject-grid,
+.pdf-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 18px;
+}
+
+/* ==========================================================================
+   PDF CARDS
+   ========================================================================== */
+.pdf-card {
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-radius: 14px;
+}
+
+.pdf-icon {
+    font-size: 48px;
+    color: #f44336;
+    flex-shrink: 0;
+}
+
+.pdf-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.pdf-info h4 {
+    font-size: 1.06rem;
+    margin-bottom: 6px;
+    line-height: 1.35;
+}
+
+.pdf-info small {
+    color: #666;
+    font-size: 0.88rem;
+}
+
+.pdf-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.pdf-actions button {
+    background: #0056d2;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.94rem;
+    cursor: pointer;
+    min-width: 76px;
+    transition: all 0.24s;
+}
+
+.pdf-actions button.download {
+    background: #28a745;
+}
+
+.pdf-actions button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 14px rgba(0,0,0,0.15);
+}
+
+/* ==========================================================================
+   BUTTONS (back, request, nav-resource, etc.)
+   ========================================================================== */
+.back-btn,
+.request-btn,
+.nav-resource-btn {
+    padding: 14px 26px;
+    border: none;
+    border-radius: 16px;
+    font-size: 1.04rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.26s ease;
+    min-height: 50px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.back-btn {
+    background: #ff4757;
+    color: white;
+    box-shadow: 0 4px 14px rgba(255,71,87,0.28);
+}
+
+.nav-resource-btn {
+    background: linear-gradient(135deg, #0056d2, #003d99);
+    color: white;
+    box-shadow: 0 6px 20px rgba(0,86,210,0.26);
+    flex: 1 1 0;
+    min-width: 150px;
+    max-width: 240px;
+    white-space: nowrap;
+}
+
+.nav-resource-btn:hover,
+.nav-resource-btn:active {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 32px rgba(0,86,210,0.34);
+}
+
+.nav-resource-btn i {
+    font-size: 1.45rem;
+}
+
+/* ==========================================================================
+   FOOTER NAVIGATION
+   ========================================================================== */
+footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.09);
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 0;
+    z-index: 1000;
+}
+
+.nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #555;
+    font-size: 0.82rem;
+    padding: 10px 14px;
+    min-width: 74px;
+    border-radius: 14px;
+    transition: all 0.24s;
+}
+
+.nav-btn i {
+    font-size: 1.54rem;
+    margin-bottom: 4px;
+}
+
+.nav-btn.active {
+    color: #0056d2;
+    background: rgba(0,86,210,0.09);
+}
+
+/* ==========================================================================
+   MODAL
+   ========================================================================== */
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.64);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 16px;
+}
+
+.modal-content {
+    background: white;
+    width: 100%;
+    max-width: 440px;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 12px 48px rgba(0,0,0,0.26);
+}
+
+.modal-header {
+    padding: 18px 24px;
+    background: #0056d2;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1.18rem;
+    font-weight: 600;
+}
+
+.modal-body {
+    padding: 22px;
+}
+
+/* ==========================================================================
+   EVENT SECTION
+   ========================================================================== */
+.event-section {
+    margin-bottom: 48px;
+}
+
+.event-section h2 {
+    font-size: 1.68rem;
+    color: #0056d2;
+    margin-bottom: 20px;
+    text-align: center;
+    font-weight: 680;
+}
+
+.event-card {
+    padding: 16px;
+    margin-bottom: 18px;
+}
+
+.event-media {
+    width: 100%;
+    max-height: 320px;
+    object-fit: cover;
+    border-radius: 12px;
+    margin-bottom: 14px;
+}
+
+.event-caption {
+    font-size: 1.14rem;
+    color: #333;
+    margin-bottom: 14px;
+}
+
+.event-date {
+    font-size: 0.95rem;
+    color: #666;
+    margin-bottom: 14px;
+}
+
+.event-actions {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.event-actions button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #555;
+    font-size: 0.96rem;
+    padding: 8px 12px;
+    border-radius: 10px;
+    transition: background 0.22s;
+}
+
+.event-actions button:hover {
+    background: rgba(0,86,210,0.08);
+}
+
+.event-actions button i {
+    font-size: 1.3rem;
+}
+
+.event-actions button.liked {
+    color: #ff4757;
+}
+
+.event-comments {
+    border-top: 1px solid #eee;
+    padding-top: 14px;
+}
+
+.comment {
+    font-size: 0.88rem;
+    color: #333;
+    margin-bottom: 10px;
+}
+
+.add-comment {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    margin-top: 10px;
+    font-size: 0.96rem;
+}
+
+/* ==========================================================================
+   FLAME IMAGE CONTAINER
+   ========================================================================== */
+.flame-image-container {
+    position: relative;
+    height: 170px;
+    overflow: hidden;
+    border-radius: 16px;
+}
+
+.flame-bg-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(0.92) contrast(1.12);
+}
+
+.flame-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 74px;
+    color: rgba(255, 255, 255, 0.96);
+    text-shadow: 0 5px 16px rgba(0,0,0,0.55);
+    z-index: 2;
+}
+
+/* ==========================================================================
+   RESOURCE NAV BUTTONS
+   ========================================================================== */
+.resource-nav-buttons {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 14px;
+    padding: 18px 14px;
+    margin: 24px 0;
+    overflow-x: auto;
+    justify-content: center;
+    scroll-behavior: smooth;
+}
+
+@media (max-width: 400px) {
+    .resource-nav-buttons {
+        justify-content: flex-start;
+        padding: 16px 10px;
+    }
+}
+
+/* ==========================================================================
+   SEARCH SUGGESTIONS DROPDOWN
+   ========================================================================== */
+.search-container {
+    position: relative;
+    width: 100%;
+}
+
+.suggestions-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 10px 38px rgba(0,0,0,0.15);
+    margin-top: 8px;
+    max-height: 340px;
+    overflow-y: auto;
+    z-index: 999;
+    display: none;
+    border: 1px solid rgba(0,0,0,0.08);
+}
+
+.suggestions-dropdown.show {
+    display: block;
+}
+
+.suggestion-item {
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.suggestion-item:hover,
+.suggestion-item:focus,
+.suggestion-item.active {
+    background: #e3f2fd;
+    outline: none;
+}
+
+.suggestion-item .highlight {
+    background: #fff3cd;
+    padding: 3px 6px;
+    border-radius: 4px;
+}
+
+.suggestion-item small {
+    display: block;
+    color: #666;
+    font-size: 0.88rem;
+    margin-top: 4px;
+}
+
+/* ==========================================================================
+   MEDIA QUERIES
+   ========================================================================== */
+@media (max-width: 560px) {
+    #hero {
+        height: 230px;
+        margin-top: 58px;
+    }
+    #hero h1 {
+        font-size: 1.72rem;
+        padding: 0 24px;
+    }
+    .logo {
+        width: 94px;
+        height: 94px;
+    }
+    .page {
+        padding: 70px 12px 100px;
+    }
+    #classes-grid,
+    #subject-grid,
+    .pdf-list {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    .card .icon {
+        height: 128px;
+        font-size: 48px;
+    }
+    .back-btn {
+        padding: 12px 22px;
+        font-size: 0.98rem;
+    }
+    #subject-class-title,
+    #pdf-subject-title {
+        font-size: 1.68rem;
+    }
+    .pdf-actions button {
+        padding: 9px 16px;
+        font-size: 0.88rem;
+        min-width: 70px;
+    }
+    .nav-btn {
+        padding: 8px 10px;
+        min-width: 66px;
+        font-size: 0.78rem;
+    }
+    .nav-btn i {
+        font-size: 1.46rem;
+    }
+}
+
+@media (max-width: 360px) {
+    header {
+        padding: 10px 12px;
+    }
+    #search-bar {
+        font-size: 14.5px;
+        padding: 11px 15px;
+    }
+    #hero h1 {
+        font-size: 1.52rem;
+    }
+}
+</style>
+</head>
+<body>
+
+<div id="hero">
+    <div class="logo">
+        <img src="https://thumbs.dreamstime.com/b/open-book-icon-school-logo-badge-template-vector-design-sun-icons-386082962.jpg" alt="School Logo">
+    </div>
+    <h1> Secondary School</h1>
+</div>
+
+
+
+<!-- Page: Events -->
+<div id="classes-page" class="page active">
+    <div class="event-section" id="upcoming-events">
+        <h2>Upcoming Events</h2>
+        <div id="upcoming-grid"></div>
+    </div>
+    <div class="event-section" id="past-events">
+        <h2>Past Events</h2>
+        <div id="past-grid"></div>
+    </div>
+</div>
+
+<!-- Search Results -->
+<div id="search-results" class="page">
+    <h2 style="text-align:center; margin-bottom:20px;">Search Results</h2>
+    <div id="search-grid"></div>
+</div>
+
+<!-- Add Event Modal -->
+<div id="upload-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Add New Event</h3>
+            <span onclick="hideUploadModal()" style="cursor:pointer; font-size:2rem; color:white;">×</span>
+        </div>
+        <div class="modal-body">
+            <input type="text" id="event-title" placeholder="Event Title" style="width:100%; margin-bottom:12px; padding:8px;">
+            <textarea id="event-description" placeholder="Description/Caption" style="width:100%; height:80px; margin-bottom:12px; padding:8px;"></textarea>
+            <input type="date" id="event-date" style="width:100%; margin-bottom:12px; padding:8px;">
+            <input type="file" id="event-media" accept="image/*,video/*" style="width:100%; margin-bottom:20px; font-size:1rem;">
+            <button onclick="uploadEvent()" style="width:100%; padding:14px; background:#0056d2; color:white; border:none; border-radius:50px; font-size:1.1rem;">Add Event</button>
+            <p id="upload-status" style="margin-top:16px; text-align:center; color:#555;"></p>
+        </div>
+    </div>
+</div>
+
+<footer id="main-nav">
+    <div class="nav-btn active" onclick="navigate(1)"><i class="fas fa-home"></i><span>Home</span></div>
+    
+    
+    <div class="nav-btn" onclick="navigate('profile')"><i class="fas fa-user"></i><span>Profile</span></div>
+</footer>
+
+<script>
+    // === REPLACE WITH YOUR REAL FIREBASE CONFIG ===
+    const firebaseConfig = {
+        apiKey: "AIzaSyDZX4_ERFcaFz45XIDLjiE-YWX3HMz1ed4",
+        authDomain: "school-app-1197a.firebaseapp.com",
+        projectId: "school-app-1197a",
+        storageBucket: "school-app-1197a.firebasestorage.app",
+        messagingSenderId: "979399244156",
+        appId: "1:979399244156:web:67de0b02712e36bf0a0cf9",
+        measurementId: "G-JMMHX323NT"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const storage = firebase.storage();
+
+    let allEvents = [];
+    let history = ['classes'];
+
+    function loadAllEvents() {
+        db.ref('events').on('value', snapshot => {
+            allEvents = [];
+            const upcomingGrid = document.getElementById('upcoming-grid');
+            const pastGrid = document.getElementById('past-grid');
+            upcomingGrid.innerHTML = '';
+            pastGrid.innerHTML = '';
+            if (!snapshot.exists()) {
+                upcomingGrid.innerHTML = '<p style="text-align:center; color:#888;">No upcoming events</p>';
+                pastGrid.innerHTML = '<p style="text-align:center; color:#888;">No past events</p>';
+                return;
+            }
+            snapshot.forEach(child => {
+                const event = child.val();
+                event.key = child.key;
+                allEvents.push(event);
+                renderEvent(event);
+            });
+        });
+    }
+
+    function renderEvent(event) {
+        const isUpcoming = new Date(event.date) >= new Date();
+        const grid = isUpcoming ? document.getElementById('upcoming-grid') : document.getElementById('past-grid');
+        const div = document.createElement('div');
+        div.className = 'event-card';
+        let mediaHtml = '';
+        if (event.imageUrl) {
+            mediaHtml = `<img src="${event.imageUrl}" alt="Event Image" class="event-media">`;
+        } else if (event.videoUrl) {
+            mediaHtml = `<video src="${event.videoUrl}" controls class="event-media"></video>`;
+        }
+        div.innerHTML = `
+            ${mediaHtml}
+            <h3>${event.title}</h3>
+            <p class="event-caption">${event.description}</p>
+            <p class="event-date">Date: ${new Date(event.date).toLocaleDateString()}</p>
+            <div class="event-actions">
+                <button onclick="likeEvent('${event.key}', this)"><i class="fas fa-heart"></i> <span>${event.likes || 0}</span></button>
+                <button onclick="shareEvent('${event.key}')"><i class="fas fa-share"></i> Share</button>
+            </div>
+            <div class="event-comments">
+                <h4>Comments</h4>
+                <div id="comments-${event.key}"></div>
+                <input type="text" class="add-comment" id="comment-input-${event.key}" placeholder="Add a comment...">
+                <button onclick="addComment('${event.key}')">Post</button>
+            </div>
+        `;
+        grid.appendChild(div);
+        loadComments(event.key);
+    }
+
+    function likeEvent(key, button) {
+        const ref = db.ref(`events/${key}/likes`);
+        ref.transaction(likes => (likes || 0) + 1).then(() => {
+            button.classList.add('liked');
+        });
+    }
+
+    function shareEvent(key) {
+        // Placeholder for share functionality (e.g., copy link or social share)
+        alert('Share link: ' + window.location.href + '?event=' + key);
+    }
+
+    function addComment(key) {
+        const input = document.getElementById(`comment-input-${key}`);
+        const text = input.value.trim();
+        if (!text) return;
+        db.ref(`events/${key}/comments`).push({
+            text,
+            timestamp: new Date().toISOString()
+        });
+        input.value = '';
+    }
+
+    function loadComments(key) {
+        const commentsDiv = document.getElementById(`comments-${key}`);
+        db.ref(`events/${key}/comments`).on('value', snapshot => {
+            commentsDiv.innerHTML = '';
+            snapshot.forEach(child => {
+                const comment = child.val();
+                const p = document.createElement('p');
+                p.className = 'comment';
+                p.textContent = comment.text;
+                commentsDiv.appendChild(p);
+            });
+        });
+    }
+
+    function showPage(pageId) {
+        document.querySelectorAll('.page').forEach(p => {
+            p.classList.remove('active');
+        });
+        const pageElement = document.getElementById(pageId + '-page');
+        if (pageElement) {
+            pageElement.classList.add('active');
+        }
+
+        // Update footer active state according to main view
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+        if (pageId === 'classes' || pageId === 'subjects' || pageId === 'pdfs') {
+            document.querySelector('.nav-btn:nth-child(2)').classList.add('active'); // Classes
+        } else if (pageId === 'search-results') {
+            document.querySelector('.nav-btn:nth-child(3)').classList.add('active'); // Search
+        } else {
+            document.querySelector('.nav-btn:nth-child(1)').classList.add('active'); // Home
+        }
+    }
+
+    function goBack() {
+        if (history.length <= 1) {
+            showPage('classes');
+            history = ['classes'];
+            return;
+        }
+        history.pop();
+        const prev = history[history.length - 1];
+        showPage(prev);
+    }
+
+    function showUploadModal() {
+        document.getElementById('upload-modal').style.display = 'flex';
+        document.getElementById('event-title').value = '';
+        document.getElementById('event-description').value = '';
+        document.getElementById('event-date').value = '';
+        document.getElementById('event-media').value = '';
+        document.getElementById('upload-status').textContent = '';
+    }
+
+    function hideUploadModal() {
+        document.getElementById('upload-modal').style.display = 'none';
+    }
+
+    async function uploadEvent() {
+        const title = document.getElementById('event-title').value.trim();
+        const description = document.getElementById('event-description').value.trim();
+        const date = document.getElementById('event-date').value;
+        const file = document.getElementById('event-media').files[0];
+        const status = document.getElementById('upload-status');
+
+        if (!title || !description || !date) return status.textContent = 'Please fill all fields.';
+        status.textContent = 'Adding event...';
+
+        let mediaUrl = '';
+        let isImage = true;
+        if (file) {
+            const storageRef = storage.ref(`events/${file.name}`);
+            const snapshot = await storageRef.put(file);
+            mediaUrl = await snapshot.ref.getDownloadURL();
+            isImage = file.type.startsWith('image/');
+        }
+
+        await db.ref('events').push({
+            title,
+            description,
+            date,
+            [isImage ? 'imageUrl' : 'videoUrl']: mediaUrl,
+            likes: 0,
+            createdAt: new Date().toISOString()
+        });
+
+        status.style.color = '#28a745';
+        status.textContent = 'Event added!';
+        setTimeout(hideUploadModal, 1800);
+    }
+
+  function setupSearch() {
+    const searchBar = document.getElementById('message');
+    const suggestionsEl = document.getElementById('suggestions');
+    let debounceTimer;
+    let selectedIndex = -1;
+
+    function hideSuggestions() {
+        suggestionsEl.classList.remove('show');
+        suggestionsEl.innerHTML = '';
+        selectedIndex = -1;
+    }
+
+    function highlight(text, query) {
+        if (!query) return text;
+        const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        return text.replace(regex, '<span class="highlight">$1</span>');
+    }
+
+    function renderSuggestions(items) {
+        suggestionsEl.innerHTML = '';
+        if (items.length === 0) {
+            suggestionsEl.innerHTML = '<div class="suggestion-item" style="color:#888; text-align:center; padding:12px;">No matches found</div>';
+            suggestionsEl.classList.add('show');
+            return;
+        }
+
+        items.slice(0, 10).forEach((item, index) => {   
+            const div = document.createElement('div');
+            div.className = 'suggestion-item';
+            div.dataset.index = index;
+
+            const html = `
+                <strong>${highlight(item.title, searchBar.value)}</strong>
+                <small>${new Date(item.date).toLocaleDateString()}</small>
+            `;
+
+            div.innerHTML = html;
+
+            div.addEventListener('click', () => {
+                searchBar.value = item.title;
+                performSearch(searchBar.value.toLowerCase().trim());
+                hideSuggestions();
+            });
+
+            suggestionsEl.appendChild(div);
+        });
+
+        suggestionsEl.classList.add('show');
+    }
+
+    searchBar.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        const q = searchBar.value.trim().toLowerCase();
+
+        debounceTimer = setTimeout(() => {
+            if (q.length === 0) {
+                hideSuggestions();
+                if (history[history.length - 1] === 'search-results') goBack();
+                return;
+            }
+
+            const terms = q.split(/\s+/).filter(Boolean);
+
+            const filtered = allEvents.filter(event => {
+                const text = [event.title.toLowerCase(), event.description.toLowerCase(), new Date(event.date).toLocaleDateString().toLowerCase()].join(' ');
+                return terms.every(term => text.includes(term));
+            });
+
+            renderSuggestions(filtered);
+
+            if (history[history.length - 1] !== 'search-results') {
+                showPage('search-results');
+                history.push('search-results');
+            }
+            performSearch(q);
+
+        }, 220);
+    });
+
+    searchBar.addEventListener('keydown', e => {
+        if (!suggestionsEl.classList.contains('show')) return;
+        const items = suggestionsEl.querySelectorAll('.suggestion-item');
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            selectedIndex = (selectedIndex + 1) % items.length;
+            updateSelection();
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            selectedIndex = (selectedIndex - 1 + items.length) % items.length;
+            updateSelection();
+        } else if (e.key === 'Enter' && selectedIndex >= 0) {
+            e.preventDefault();
+            const selected = items[selectedIndex];
+            if (selected) selected.click();
+        } else if (e.key === 'Escape') {
+            hideSuggestions();
+        }
+    });
+
+    function updateSelection() {
+        const items = suggestionsEl.querySelectorAll('.suggestion-item');
+        items.forEach((el, i) => {
+            el.classList.toggle('active', i === selectedIndex);
+            if (i === selectedIndex) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        });
+    }
+
+    document.addEventListener('click', e => {
+        if (!searchBar.contains(e.target) && !suggestionsEl.contains(e.target)) {
+            hideSuggestions();
+        }
+    });
+}
+   function navigate(page) {
+    // Reset active states
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+    if (page === 'profile') {
+        window.location.href = 'profile.html';
+        return;
+    }
+
+    // Highlight correct footer button (1-based index)
+    const btnIndex = page - 1;
+    if (btnIndex >= 0 && btnIndex < 4) {
+        document.querySelectorAll('.nav-btn')[btnIndex].classList.add('active');
+    }
+
+    if (page === 1) {
+        // Home → usually latest class/subject view or fallback to classes
+        history = ['classes'];
+        showPage('classes');
+    } 
+    else if (page === 2) {
+        // Classes tab
+        history = ['classes'];
+        showPage('classes');
+    } 
+    else if (page === 3) {
+        // Search tab
+        document.getElementById('search-bar').focus();
+        if (document.getElementById('search-bar').value.trim().length >= 2) {
+            // already has query → show results
+            showPage('search-results');
+            history.push('search-results');
+        } else {
+            // empty search → just focus input, stay on current page or go home
+            showPage('classes');
+            history = ['classes'];
+        }
+    }
+}
+function performSearch(q) {
+    const grid = document.getElementById('search-grid');
+    grid.innerHTML = '<p style="text-align:center; padding:60px 0; color:#777;">Searching...</p>';
+
+    const terms = q.split(/\s+/).filter(t => t.length > 0);
+
+    const filtered = allEvents.filter(event => {
+        const text = [
+            event.title.toLowerCase(),
+            event.description.toLowerCase(),
+            new Date(event.date).toLocaleDateString().toLowerCase()
+        ].join(' ');
+
+        return terms.every(term => text.includes(term));
+    });
+
+    grid.innerHTML = '';
+
+    if (filtered.length === 0) {
+        grid.innerHTML = `
+            <p style="text-align:center; padding:80px 20px; color:#888; font-size:1.1rem;">
+                No events match "<strong>${q}</strong>"
+                <br><small>Try different spelling or fewer words</small>
+            </p>`;
+        return;
+    }
+
+    filtered.forEach(event => {
+        const card = document.createElement('div');
+        card.className = 'event-card';
+        let mediaHtml = '';
+        if (event.imageUrl) {
+            mediaHtml = `<img src="${event.imageUrl}" alt="Event Image" class="event-media">`;
+        } else if (event.videoUrl) {
+            mediaHtml = `<video src="${event.videoUrl}" controls class="event-media"></video>`;
+        }
+        card.innerHTML = `
+            ${mediaHtml}
+            <h3>${event.title}</h3>
+            <p class="event-caption">${event.description}</p>
+            <p class="event-date">Date: ${new Date(event.date).toLocaleDateString()}</p>
+            <div class="event-actions">
+                <button onclick="likeEvent('${event.key}', this)"><i class="fas fa-heart"></i> <span>${event.likes || 0}</span></button>
+                <button onclick="shareEvent('${event.key}')"><i class="fas fa-share"></i> Share</button>
+            </div>
+            <div class="event-comments">
+                <h4>Comments</h4>
+                <div id="comments-${event.key}"></div>
+                <input type="text" class="add-comment" id="comment-input-${event.key}" placeholder="Add a comment...">
+                <button onclick="addComment('${event.key}')">Post</button>
+            </div>
+        `;
+        grid.appendChild(card);
+        loadComments(event.key);
+    });
+}
+   
+    window.onload = () => {
+        loadAllEvents();
+        setupSearch();
+        showPage('classes');
+        console.log("App initialized");
+    };
+</script>
+
+</body>
+</html>  

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Teachers Notes - Kampala Excellence Secondary School</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+  <!-- Firebase v9 compat (you were using v9.22 before – keeping same style) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+
+  <style>
+    * {
+      margin:0; padding:0; box-sizing:border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    html { -webkit-text-size-adjust:100%; touch-action:manipulation; }
+    body {
+      background:#f0f4f8; color:#333; min-height:100vh;
+      overflow-x:hidden; -webkit-font-smoothing:antialiased;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0056d2, #003d99);
+      padding:10px 14px; position:fixed; top:0; left:0; right:0;
+      z-index:1000; box-shadow:0 3px 10px rgba(0,0,0,0.18);
+    }
+
+    #search-bar {
+      width:100%; padding:12px 16px; border:none; border-radius:999px;
+      background:rgba(255,255,255,0.96); font-size:15px;
+      box-shadow:0 2px 6px rgba(0,0,0,0.12);
+    }
+
+    #search-bar:focus { box-shadow:0 0 0 3px rgba(0,86,210,0.25); outline:none; }
+
+    #hero {
+      height:220px; margin-top:56px;
+      background:linear-gradient(rgba(0,0,0,0.58),rgba(0,0,0,0.68)),
+                 url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=2070&auto=format&fit=crop') center/cover;
+      display:flex; flex-direction:column; justify-content:center; align-items:center;
+      color:white; text-align:center; text-shadow:0 2px 6px rgba(0,0,0,0.65);
+    }
+
+    .logo {
+      width:90px; height:90px; border-radius:50%; overflow:hidden;
+      border:4px solid white; box-shadow:0 6px 20px rgba(0,0,0,0.38);
+    }
+    .logo img { width:100%; height:100%; object-fit:cover; }
+
+    #hero h1 { font-size:1.7rem; margin-top:12px; font-weight:700; }
+
+    .page {
+      position:absolute; inset:0; padding:70px 12px 90px;
+      overflow-y:auto; -webkit-overflow-scrolling:touch;
+      transition:transform 0.45s cubic-bezier(0.25,0.8,0.25,1), opacity 0.4s;
+      opacity:0; transform:translateX(100%); background:#f0f4f8;
+    }
+
+    .page.active {
+      opacity:1; transform:translateX(0); position:relative; z-index:10;
+    }
+
+    .card {
+      background:white; border-radius:14px; overflow:hidden;
+      box-shadow:0 6px 16px rgba(0,0,0,0.09); transition:all 0.28s ease;
+      cursor:pointer; -webkit-tap-highlight-color:transparent;
+    }
+
+    .card:active { transform:scale(0.97); box-shadow:0 4px 12px rgba(0,0,0,0.12); }
+
+    .card .icon {
+      background:linear-gradient(135deg,#667eea,#764ba2);
+      height:130px; display:flex; align-items:center; justify-content:center;
+      font-size:48px; color:white;
+    }
+
+    .card-content { padding:16px; text-align:center; }
+
+    .card h3 { font-size:1.28rem; margin-bottom:6px; color:#0056d2; }
+    .card p   { color:#555; font-size:0.88rem; line-height:1.35; }
+
+    #teachers-grid, .pdf-list {
+      display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px;
+    }
+
+    .back-btn {
+      margin-bottom:20px; padding:12px 24px;
+      background:#ff4757; color:white; border:none; border-radius:999px;
+      font-size:1rem; font-weight:500; cursor:pointer;
+      box-shadow:0 3px 10px rgba(255,71,87,0.3);
+    }
+
+    #pdf-teacher-title {
+      text-align:center; font-size:1.8rem; color:#0056d2; margin-bottom:20px;
+    }
+
+    .pdf-card {
+      background:white; border-radius:12px; padding:14px;
+      box-shadow:0 4px 14px rgba(0,0,0,0.08);
+      display:flex; flex-direction:column; gap:10px;
+    }
+
+    .pdf-header { display:flex; align-items:center; gap:12px; }
+    .pdf-icon   { font-size:42px; color:#f44336; flex-shrink:0; }
+    .pdf-meta   { flex:1; }
+    .pdf-meta h4 { font-size:1.02rem; margin-bottom:2px; color:#0056d2; }
+    .pdf-meta small { color:#666; font-size:0.82rem; display:block; }
+
+    .pdf-details {
+      font-size:0.85rem; color:#777; border-top:1px solid #eee;
+      padding-top:8px; margin-top:8px;
+    }
+    .pdf-details div { margin-bottom:4px; }
+    .pdf-details strong { color:#333; }
+
+    .pdf-actions {
+      display:flex; gap:8px; margin-top:8px;
+    }
+    .pdf-actions button {
+      flex:1; background:#0056d2; color:white; border:none;
+      padding:8px 12px; border-radius:6px; font-size:0.88rem;
+      cursor:pointer;
+    }
+    .pdf-actions button.download { background:#28a745; }
+    .pdf-actions button.share    { background:#ff9800; }
+
+    #downloads-section {
+      margin-top:28px; padding:16px;
+      background:white; border-radius:12px;
+      box-shadow:0 4px 12px rgba(0,0,0,0.08);
+    }
+    #downloads-section h3 {
+      font-size:1.2rem; color:#0056d2; margin-bottom:12px;
+    }
+
+    .download-item {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:12px; border-bottom:1px solid #eee;
+    }
+    .download-item:last-child { border-bottom:none; }
+    .download-item-info { flex:1; }
+    .download-item-info h4 { font-size:0.95rem; margin-bottom:2px; }
+    .download-item-info small { color:#777; }
+
+    .download-item-actions button {
+      background:#0056d2; color:white; border:none;
+      padding:6px 10px; border-radius:4px; font-size:0.8rem;
+      cursor:pointer; margin-left:4px;
+    }
+    .download-item-actions button.open  { background:#28a745; }
+    .download-item-actions button.share { background:#ff9800; }
+
+    footer {
+      position:fixed; bottom:0; left:0; right:0; background:white;
+      box-shadow:0 -3px 12px rgba(0,0,0,0.1); display:flex;
+      justify-content:space-around; padding:8px 0; z-index:1000;
+    }
+
+    .nav-btn {
+      display:flex; flex-direction:column; align-items:center; color:#555;
+      font-size:0.78rem; padding:6px 10px; min-width:64px; border-radius:10px;
+      transition:all 0.22s;
+    }
+    .nav-btn i { font-size:1.45rem; margin-bottom:3px; }
+    .nav-btn.active { color:#0056d2; background:rgba(0,86,210,0.08); }
+
+    @media (max-width:560px) {
+      #hero { height:210px; margin-top:52px; }
+      #hero h1 { font-size:1.6rem; padding:0 20px; }
+      .logo { width:88px; height:88px; border-width:4px; }
+      .page { padding:64px 10px 90px; }
+      #teachers-grid, .pdf-list { grid-template-columns:1fr; gap:14px; }
+      .back-btn { padding:11px 22px; font-size:0.96rem; }
+      #pdf-teacher-title { font-size:1.65rem; }
+      .pdf-actions button { padding:8px 14px; font-size:0.84rem; }
+      .nav-btn { padding:6px 8px; min-width:58px; font-size:0.74rem; }
+      .nav-btn i { font-size:1.38rem; }
+      .pdf-details { font-size:0.8rem; }
+      .download-item { flex-direction:column; align-items:flex-start; gap:8px; }
+      .download-item-actions { width:100%; display:flex; gap:8px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <input type="text" id="search-bar" placeholder="Search teachers or notes...">
+</header>
+
+<div id="hero">
+  <div class="logo">
+    <img src="https://thumbs.dreamstime.com/b/open-book-icon-school-logo-badge-template-vector-design-sun-icons-386082962.jpg" alt="School Logo">
+  </div>
+  <h1>Teachers Notes</h1>
+</div>
+
+<!-- Main page – list of teachers -->
+<div id="teachers-page" class="page active">
+  <div id="teachers-grid"></div>
+</div>
+
+<!-- Teacher's notes page -->
+<div id="teacher-notes-page" class="page">
+  <button class="back-btn" onclick="goBack()">← Back to Teachers</button>
+  <h2 id="pdf-teacher-title"></h2>
+  <div id="teacher-pdf-list" class="pdf-list"></div>
+
+  <div id="downloads-section">
+    <h3><i class="fas fa-download"></i> My Downloaded Notes</h3>
+    <div id="downloads-list"></div>
+  </div>
+</div>
+
+<footer id="main-nav">
+    <div class="nav-btn active" onclick="navigateTo('notes')">
+        <i class="fas fa-book"></i>
+        <span>Notes</span>
+    </div>
+    <div class="nav-btn" onclick="navigateTo('home')">
+        <i class="fas fa-home"></i>
+        <span>Home</span>
+    </div>
+    <div class="nav-btn" onclick="navigateTo('search')">
+        <i class="fas fa-search"></i>
+        <span>Search</span>
+    </div>
+    <div class="nav-btn" onclick="navigateTo('profile')">
+        <i class="fas fa-user"></i>
+        <span>Profile</span>
+    </div>
+</footer>
+
+<script>
+    function navigateTo(page) {
+        // Remove active class from all buttons
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+
+        // Add active class to the clicked button
+        event.currentTarget.classList.add('active');
+
+        switch (page) {
+            case 'home':
+                window.location.href = 'index.html';
+                break;
+
+            case 'search':
+                // Focus search bar and show keyboard on mobile
+                const searchBar = document.getElementById('search-bar');
+                if (searchBar) {
+                    searchBar.focus();
+                    // Scroll to top so search bar is visible
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+                break;
+
+            case 'profile':
+                window.location.href = 'profile.html';
+                break;
+
+            case 'notes':
+                // Already on this page – do nothing or refresh if needed
+                // Optional: window.location.reload();
+                break;
+
+            default:
+                console.log('Unknown page:', page);
+        }
+    }
+
+    // Optional: On page load, ensure "Notes" stays active
+    window.addEventListener('load', () => {
+        document.querySelector('.nav-btn[onclick*="notes"]').classList.add('active');
+    });
+</script>
+
+<script>
+  // ────────────────────────────────────────────────
+  //  Your real Firebase config
+  // ────────────────────────────────────────────────
+  const firebaseConfig = {
+    apiKey: "AIzaSyDZX4_ERFcaFz45XIDLjiE-YWX3HMz1ed4",
+    authDomain: "school-app-1197a.firebaseapp.com",
+    projectId: "school-app-1197a",
+    storageBucket: "school-app-1197a.firebasestorage.app",
+    messagingSenderId: "979399244156",
+    appId: "1:979399244156:web:67de0b02712e36bf0a0cf9",
+    measurementId: "G-JMMHX323NT"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  const storage = firebase.storage();
+
+  let currentTeacherId = '';
+  let downloads = JSON.parse(localStorage.getItem('downloadedNotes') || '[]');
+
+  // ────────────────────────────────────────────────
+  //  Load all teachers
+  // ────────────────────────────────────────────────
+  function loadTeachers() {
+    const grid = document.getElementById('teachers-grid');
+    grid.innerHTML = '<p style="text-align:center; padding:60px 0; color:#777;">Loading teachers...</p>';
+
+    db.ref('teachers notes/teachers').on('value', snap => {
+      grid.innerHTML = '';
+      if (!snap.exists()) {
+        grid.innerHTML = '<p style="text-align:center; padding:80px 0; color:#888;">No teachers added yet.</p>';
+        return;
+      }
+
+      snap.forEach(child => {
+        const t = child.val();
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.onclick = () => openTeacherNotes(child.key, t.name || 'Teacher');
+        card.innerHTML = `
+          <div class="icon"><i class="${t.icon || 'fas fa-chalkboard-teacher'}"></i></div>
+          <div class="card-content">
+            <h3>${t.name || 'Unnamed Teacher'}</h3>
+            <p>${t.subject || 'Multiple subjects'}</p>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    });
+  }
+
+  // ────────────────────────────────────────────────
+  //  Open one teacher's notes
+  // ────────────────────────────────────────────────
+  function openTeacherNotes(teacherId, teacherName) {
+    currentTeacherId = teacherId;
+    document.getElementById('pdf-teacher-title').textContent = teacherName;
+
+    const container = document.getElementById('teacher-pdf-list');
+    container.innerHTML = '<p style="text-align:center; padding:60px 0; color:#777;">Loading notes...</p>';
+
+    db.ref(`teachers notes/teachers/${teacherId}/pdfs`).on('value', snap => {
+      container.innerHTML = '';
+      if (!snap.exists()) {
+        container.innerHTML = '<p style="text-align:center; padding:80px 0; color:#888;">No notes available yet.</p>';
+        return;
+      }
+
+      snap.forEach(child => {
+        const pdf = child.val();
+        const el = document.createElement('div');
+        el.className = 'pdf-card';
+        el.innerHTML = `
+          <div class="pdf-header">
+            <div class="pdf-icon"><i class="fas fa-file-pdf"></i></div>
+            <div class="pdf-meta">
+              <h4>${pdf.name || 'Untitled note'}</h4>
+              <small>Added: ${new Date(pdf.uploadedAt || Date.now()).toLocaleDateString()}</small>
+            </div>
+          </div>
+
+          <div class="pdf-details">
+            <div><strong>Class:</strong> ${pdf.class || '—'}</div>
+            <div><strong>Subject:</strong> ${pdf.subject || '—'}</div>
+            <div><strong>Topic:</strong> ${pdf.topic || '—'}</div>
+            <div><strong>Comment:</strong> ${pdf.comment || 'No comment'}</div>
+          </div>
+
+          <div class="pdf-actions">
+            <button onclick="viewPDF('${pdf.url}')">View</button>
+            <button class="download" onclick="downloadNote('${pdf.url}', '${pdf.name || 'note'}', '${pdf.class||''}', '${pdf.subject||''}', '${pdf.topic||''}')">Download</button>
+          </div>
+        `;
+        container.appendChild(el);
+      });
+
+      refreshDownloads();
+    });
+
+    showPage('teacher-notes');
+  }
+
+  function viewPDF(url) {
+    window.open(url, '_blank');
+  }
+
+  function downloadNote(url, name, cls, subj, topic) {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    // Save to local downloads
+    const entry = {
+      id: Date.now(),
+      name,
+      url,
+      class: cls,
+      subject: subj,
+      topic,
+      time: new Date().toISOString()
+    };
+
+    downloads.unshift(entry);
+    localStorage.setItem('downloadedNotes', JSON.stringify(downloads));
+    refreshDownloads();
+  }
+
+  function refreshDownloads() {
+    const container = document.getElementById('downloads-list');
+    container.innerHTML = downloads.length === 0
+      ? '<p style="text-align:center; color:#888; padding:20px 0;">No notes downloaded yet.</p>'
+      : '';
+
+    downloads.slice(0, 12).forEach(d => {
+      const row = document.createElement('div');
+      row.className = 'download-item';
+      row.innerHTML = `
+        <div class="download-item-info">
+          <h4>${d.name}</h4>
+          <small>${d.class || '?'} • ${d.subject || '?'} • ${d.topic || '?'}</small>
+        </div>
+        <div class="download-item-actions">
+          <button class="open" onclick="viewPDF('${d.url}')">Open</button>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(id + '-page').classList.add('active');
+  }
+
+  function goBack() {
+    showPage('teachers');
+  }
+
+  // Simple teacher search
+  document.getElementById('search-bar').addEventListener('input', e => {
+    const term = e.target.value.toLowerCase().trim();
+    document.querySelectorAll('#teachers-grid .card').forEach(card => {
+      const text = card.textContent.toLowerCase();
+      card.style.display = text.includes(term) ? '' : 'none';
+    });
+  });
+
+  // Init
+  window.addEventListener('load', () => {
+    loadTeachers();
+    refreshDownloads();
+    showPage('teachers');
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!-- Paste this inside your <script> tag, preferably near the bottom -->
+
+<!-- 1. Add this to your footer nav (replace the existing Downloads button line) -->
+<!-- Example: -->
+<div class="nav-btn" onclick="navigate('downloads')" id="downloads-nav">
+    <div style="position: relative;">
+        <i class="fas fa-download"></i>
+        <span id="downloads-badge" class="badge" style="display:none;"></span>
+    </div>
+    <span>Downloads</span>
+</div>
+
+<!-- 2. Add this CSS somewhere in your <style> (or inside <head>) -->
+<style>
+    .badge {
+        position: absolute;
+        top: -6px;
+        right: -10px;
+        background: #ff4757;
+        color: white;
+        font-size: 0.68rem;
+        font-weight: bold;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 6px rgba(255,71,87,0.5);
+    }
+
+    #downloads-page .download-item {
+        background: white;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 16px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    #downloads-page .download-item .icon {
+        font-size: 48px;
+        color: #f44336;
+    }
+
+    #downloads-page .download-item .info h4 {
+        margin: 0 0 6px;
+        font-size: 1.1rem;
+    }
+
+    #downloads-page .download-item .info small {
+        color: #666;
+        font-size: 0.9rem;
+    }
+
+    #downloads-page .download-item button {
+        margin-left: auto;
+        background: #0056d2;
+        color: white;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 50px;
+        cursor: pointer;
+    }
+
+    .empty-downloads {
+        text-align: center;
+        padding: 80px 20px;
+        color: #777;
+        font-size: 1.1rem;
+    }
+</style>
+
+<!-- 3. Add this HTML somewhere in your body (preferably after other pages) -->
+<div id="downloads-page" class="page">
+    <h2 style="text-align:center; margin:24px 0; color:#0056d2;">My Downloaded PDFs</h2>
+    <div id="downloads-list"></div>
+    <button id="clear-downloads-btn" onclick="clearDownloads()" style="width:100%; padding:14px; background:#ff4757; color:white; border:none; border-radius:50px; font-size:1.05rem; margin-top:24px; cursor:pointer; display:none;">
+        Clear Download History
+    </button>
+</div>
+
+<!-- 4. Add this JavaScript code (paste inside your <script> tag) -->
+
+// Track downloads in localStorage
+function saveDownload(pdfInfo) {
+    let downloads = JSON.parse(localStorage.getItem('myDownloadedPDFs') || '[]');
+    
+    // Avoid duplicates (check by URL)
+    const exists = downloads.some(item => item.url === pdfInfo.url);
+    if (!exists) {
+        downloads.unshift({
+            name: pdfInfo.name,
+            url: pdfInfo.url,
+            className: currentClassKey ? classDisplay[currentClassKey] : 'Unknown',
+            subjectName: currentSubjectName || 'Unknown',
+            downloadedAt: new Date().toISOString()
+        });
+        
+        // Optional: keep only last 50 items
+        if (downloads.length > 50) downloads.length = 50;
+        
+        localStorage.setItem('myDownloadedPDFs', JSON.stringify(downloads));
+        
+        // Update badge
+        updateDownloadsBadge();
+    }
+}
+
+// Show number of downloads on nav icon
+function updateDownloadsBadge() {
+    const downloads = JSON.parse(localStorage.getItem('myDownloadedPDFs') || '[]');
+    const badge = document.getElementById('downloads-badge');
+    
+    if (downloads.length > 0) {
+        badge.textContent = downloads.length > 9 ? '9+' : downloads.length;
+        badge.style.display = 'flex';
+    } else {
+        badge.style.display = 'none';
+    }
+}
+
+// Load and display downloads page
+function loadMyDownloads() {
+    const container = document.getElementById('downloads-list');
+    if (!container) return;
+
+    const downloads = JSON.parse(localStorage.getItem('myDownloadedPDFs') || '[]');
+    
+    container.innerHTML = '';
+
+    if (downloads.length === 0) {
+        container.innerHTML = '<p class="empty-downloads">No PDFs downloaded yet.</p>';
+        document.getElementById('clear-downloads-btn').style.display = 'none';
+        return;
+    }
+
+    downloads.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'download-item';
+        div.innerHTML = `
+            <div class="icon"><i class="fas fa-file-pdf"></i></div>
+            <div class="info">
+                <h4>${item.name}</h4>
+                <small>${item.subjectName} • ${item.className}</small>
+                <small>Downloaded: ${new Date(item.downloadedAt).toLocaleDateString()}</small>
+            </div>
+            <button onclick="viewPDF('${item.url}')">View</button>
+        `;
+        container.appendChild(div);
+    });
+
+    document.getElementById('clear-downloads-btn').style.display = 'block';
+}
+
+// Clear history
+function clearDownloads() {
+    if (confirm("Clear all download history?")) {
+        localStorage.removeItem('myDownloadedPDFs');
+        loadMyDownloads();
+        updateDownloadsBadge();
+    }
+}
+
+// ──────────────────────────────────────────────
+//  MODIFY YOUR EXISTING downloadPDF FUNCTION
+//  Replace your current downloadPDF with this version
+// ──────────────────────────────────────────────
+function downloadPDF(url, name) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    // Save to history
+    saveDownload({ name, url });
+}
+
+// ──────────────────────────────────────────────
+//  MODIFY YOUR navigate FUNCTION (add this case)
+// ──────────────────────────────────────────────
+function navigate(page) {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+    if (page === 'profile') {
+        window.location.href = 'profile.html';
+    } else if (page === 'downloads') {
+        document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+        document.getElementById('downloads-page').classList.add('active');
+        document.querySelector('#downloads-nav').classList.add('active'); // make sure id matches
+        loadMyDownloads();
+        history.push('downloads');
+    } else if (typeof page === 'number') {
+        // your original logic for classes, subjects, search...
+        // ...
+    }
+
+    // Optional: reset badge when viewing downloads
+    if (page === 'downloads') {
+        // You can mark them as "seen" here if you want
+        // For simplicity we just show count always
+    }
+}
+
+// ──────────────────────────────────────────────
+//  Run once on page load
+// ──────────────────────────────────────────────
+window.addEventListener('load', () => {
+    updateDownloadsBadge();
+    // ... your other onload code ...
+});
